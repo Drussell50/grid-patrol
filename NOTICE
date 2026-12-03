@@ -1,0 +1,19 @@
+Third-party notices for this Grid Patrol static package
+=======================================================
+
+three.js r187 (WebGPU build and addons)
+  SkyMesh, CSMShadowNode, GTAO, Bloom, SMAA, and FXAA are included
+  with the bundled engine.
+  Copyright 2010-2026 three.js authors
+  License: MIT (see LICENSE)
+  https://github.com/mrdoob/three.js
+
+Mitchell Technical College logo
+  The official horizontal Mitchell Tech logo is inlined as an SVG
+  data URI on the title card and end screen. It is a trademark of
+  Mitchell Technical College and is used with permission. Do not
+  recolor or alter the mark.
+
+All 3D models, terrain, and effects in the game are procedural
+code in this package. There are no external texture, font, audio,
+or model files to vendor.
