@@ -31,6 +31,7 @@ On a phone the page switches to a touch layout automatically (`pointer: coarse`,
 - Portrait is playable; a dismissible hint suggests landscape. The end screen scrolls if it does not fit.
 - If the graphics context is lost the page says so and reloads on tap; if startup fails it shows the real error text.
 - Add `?q=low`, `?q=high` to override quality, or `?mobile=0` / `?mobile=1` to force the desktop or phone layout while testing.
+- A ⛶ button toggles full screen where the browser allows it (Android, iPad, desktop). On iPhone it shows a one-time tip: Share, then Add to Home Screen.
 
 ## Scores
 
