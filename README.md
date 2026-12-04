@@ -59,6 +59,17 @@ Under the Utilities Technology step on the pathway card, a tap-to-learn panel ("
 
 Other changes: the RTK explainer uses generic terms (RTK base station, GNSS receiver) with no brand names, and on portrait phones the end screen scrolls below the full-screen and sound buttons so badges never sit under them.
 
+## Round M6
+
+The lidar and pipeline bonuses stay in the same places on the route. FIND 6, the hitboxes and the 120-second timer are unchanged.
+
+- **Lidar corridor scan**: the point cloud is denser (about 6,500 points on phones) with a cleaner height color ramp and a scan-sweep as the drone passes. Flags still read as a tree inside the clearance zone and a sagging wire. Finding both earns the **Lidar Mapper** badge.
+- **Pipeline patrol**: two positive flags, no leak or damage wording. SCAN **Map the valve location** and **Locate the dig site**. Finding both earns the **Pipeline Patrol** badge and offers a short guided-dig scene.
+- **Guided dig**: after both pipeline flags, tap **GUIDED DIG**, then the one-button **AUTO DIG**. The view switches to an excavator with a machine-guidance display (bucket depth, mapped pipe, and a safe-zone line). The bucket stops at the safe line, shows "Pipe exposed safely — no strike," and awards +200 points and the **Safe Digger** badge. The mission timer pauses during the dig and resumes when you tap **BACK TO DRONE**.
+- The pathway tap-to-learn panel now includes a **Guided digging** note (GNSS/RTK machine guidance using the mapped depth) and no longer mentions leak signs.
+
+Other wording is unchanged: step 2 still reads "Starts Fall 2027," and the RTK explainer stays generic (RTK base station, GNSS receiver) with no brand names.
+
 ## Scores
 
 High scores are saved in this browser only. There is no shared kiosk scoreboard in this public copy. **SAVE** still works.
