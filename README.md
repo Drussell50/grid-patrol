@@ -33,6 +33,21 @@ On a phone the page switches to a touch layout automatically (`pointer: coarse`,
 - Add `?q=low`, `?q=high` to override quality, or `?mobile=0` / `?mobile=1` to force the desktop or phone layout while testing.
 - A ⛶ button toggles full screen where the browser allows it (Android, iPad, desktop). On iPhone it shows a one-time tip: Share, then Add to Home Screen.
 
+
+## Round M4
+
+This public copy adds a graphics pass on phones (lighting, house siding and shingles, fuller trees, and a clearer countdown number) while staying on the LOW quality preset.
+
+A bonus wind-turbine blade inspection sits beside the original six power-line problems. Fly up to a blade and SCAN leading-edge erosion or lightning-strike damage. Finding both awards a Blade Inspector badge.
+
+The end screen and Explore more show a short Mitchell Tech pathway (no credit counts or tuition):
+
+1. **Drone Aviation & Geospatial Technologies**: one-year diploma, with the FAA Remote Pilot Certificate (Part 107).
+2. **Drone Aviation & Geospatial Technologies AAS**: the second-year expansion. Coming soon.
+3. **AAS in Utilities Technology**: stack the drone diploma with Power Line Construction & Maintenance, Utility Pipeline Technology, or Heating & Cooling Technology.
+
+[Explore more](https://www.mitchelltech.edu/programs/geospatial-technologies/) and the Utilities step link to the official program pages.
+
 ## Scores
 
 High scores are saved in this browser only. There is no shared kiosk scoreboard in this public copy. **SAVE** still works.
