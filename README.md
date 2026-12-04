@@ -43,10 +43,21 @@ A bonus wind-turbine blade inspection sits beside the original six power-line pr
 The end screen and Explore more show a short Mitchell Tech pathway (no credit counts or tuition):
 
 1. **Drone Aviation & Geospatial Technologies**: one-year diploma, with the FAA Remote Pilot Certificate (Part 107).
-2. **Drone Aviation & Geospatial Technologies AAS**: the second-year expansion. Coming soon.
+2. **Drone Aviation & Geospatial Technologies AAS**: the second-year expansion. Starts Fall 2027.
 3. **AAS in Utilities Technology**: stack the drone diploma with Power Line Construction & Maintenance, Utility Pipeline Technology, or Heating & Cooling Technology.
 
 [Explore more](https://www.mitchelltech.edu/programs/geospatial-technologies/) and the Utilities step link to the official program pages.
+
+## Round M5
+
+Two new bonus segments sit beside the original six power-line problems. FIND 6, the hitboxes and the 120-second timer are unchanged, and each bonus find is worth 100 points.
+
+- **Lidar corridor scan** (📡 on the route bar): fly close to a short power-line span and it turns into a point cloud colored by height. Red points show a tree inside the wire's clearance zone and orange points show a conductor sagging below the safe line. Yellow frames and tags mark both flags and turn green when scanned. Finding both earns the **Lidar Mapper** badge.
+- **Pipeline patrol** (🛢️ on the route bar): a mown right-of-way with yellow marker posts crosses the route, with a GIS overlay of the buried line, valves and ROW edges. SCAN the excavator digging on the right-of-way and the dead-grass leak sign. Finding both earns the **Pipeline Patrol** badge.
+
+Under the Utilities Technology step on the pathway card, a tap-to-learn panel ("How drone & GIS skills help pipelines") has a small diagram and short notes on right-of-way patrol, leak signs, GIS mapping and as-built surveys. The card wording is unchanged except that step 2 now reads "Starts Fall 2027".
+
+Other changes: the RTK explainer uses generic terms (RTK base station, GNSS receiver) with no brand names, and on portrait phones the end screen scrolls below the full-screen and sound buttons so badges never sit under them.
 
 ## Scores
 
