@@ -70,6 +70,16 @@ The lidar and pipeline bonuses stay in the same places on the route. FIND 6, the
 
 Other wording is unchanged: step 2 still reads "Starts Fall 2027," and the RTK explainer stays generic (RTK base station, GNSS receiver) with no brand names.
 
+## Round M7
+
+Same route, same FIND 6, same hitboxes and the same 120-second timer. This round improves the guided dig and the career results.
+
+- **Career results**: each end-screen result card now uses the wording of the Drone Aviation & Geospatial Technologies program page at mitchelltech.edu. Role chips are the official careers (for example GIS Specialist, Drone / UAS Operator, Survey Technician, Utilities Geospatial Technician, Remote Sensing Specialist, Spatial Data Analyst, 3D Modeling & Digital Twin Technician, AI-Enhanced Mapping Professional). There are six result types: Drone Pilot, GIS Mapper, Inspection Tech, Utilities Geospatial Tech, Digital Twin Builder and AI Mapping Pro. No credits, tuition, salary or placement numbers.
+- **Easier guided-dig start**: when both pipeline flags are found, a "Guided dig ready!" shout appears, then a pulsing **GUIDED DIG** button with a halo and arrows. In the cab, **AUTO DIG** is a large pulsing button near the thumb with the prompt "Tap AUTO DIG to start the guided dig" and an arrow. The dig still starts by itself if nobody taps.
+- **In-cab view**: the scene opens with a short look at the full-size machine-guidance screen (about 3 seconds, tap to skip), then the guidance display becomes the main view. It shows the bucket tip tracked against the GIS pipe model and the safe line, the RTK FIX badge, and bucket, pipe and gap readouts. The pipe and the safe-line plane also glow in the trench in the 3D world.
+- **New excavator model**: tracked undercarriage with rollers, a cab with glass, counterweight, boom, stick and bucket with hydraulic cylinders that move with the arm, a GNSS antenna mast, yellow paint with decals and lights. It digs into a trench and builds a spoil pile. Detail is kept light on LOW (phones).
+- Layout is checked on iPhone portrait and landscape sizes, iPad, Android and desktop, with no overlap with the corner buttons, the timer, the score or the success card. Scoring (+200 and the **Safe Digger** badge) and the timer pause during the dig are unchanged.
+
 ## Scores
 
 High scores are saved in this browser only. There is no shared kiosk scoreboard in this public copy. **SAVE** still works.
