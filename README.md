@@ -92,6 +92,17 @@ Same route, same FIND 6, same hitboxes and the same 120-second timer. This round
 
 Files: `index.html` is the small loader page. The game itself is `game.<hash>.html`, the campus models are `campus_*.<hash>.glb`, the model loader is `gp8lib.<hash>.js` and the texture transcoder is in `basis-<hash>/`. Hashed files never change, so browsers can cache them for a long time (`vercel.json` sets the cache headers on Vercel). Third-party notices are in `NOTICE` and `NOTICE-M8.txt`.
 
+## Round M9
+
+A second mission: **Campus Tour**. Pick it from the start screen (the 🏫 Campus Tour button above TAP TO FLY); tapping anywhere else still starts the power line mission exactly as before (same route, FIND 6, hitboxes and 120-second timer).
+
+- Free flight over the drone photogrammetry model of the Mitchell Tech campus with the same drone controls.
+- 7 gold checkpoint rings at campus landmarks (Substation Outside Lab, outdoor power line lab, a campus lab building, Energy Training Center, Nordby Trades Center, Campus Center, Muth Electric Technology Center). An arrow and marker point to the next ring.
+- Each ring shows a short Drone and Geospatial skills card (inspection, lidar, flight planning, GPS, GIS mapping, photogrammetry, and the program itself).
+- 150-second tour: 100 points per ring, plus 10 points per second left and 200 for finishing.
+- The end screen has the QR codes and a **Play the other mission** button.
+- The tour waits for the campus model to load, and is hidden with `?nocampus`. Same loader and service worker as M8 (new cache version); `?nosw` still turns the worker off.
+
 ## Scores
 
 High scores are saved in this browser only. There is no shared kiosk scoreboard in this public copy. **SAVE** still works.
