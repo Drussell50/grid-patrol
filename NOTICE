@@ -18,6 +18,17 @@ apple-touch-icon.png
   The Grid Patrol badge and the Mitchell Tech logo, composed for the
   iOS home-screen icon. Same trademark terms as above.
 
-All 3D models, terrain, and effects in the game are procedural
-code in this package. There are no external texture, font, audio,
-or model files to vendor.
+Apart from the campus model below, all 3D models, terrain, and
+effects in the game are procedural code in this package. There are
+no external texture, font, or audio files.
+
+Round M8 files (details in NOTICE-M8.txt)
+  gp8lib.<hash>.js: three.js r187 GLTFLoader, KTX2Loader and helpers
+    (MIT), meshoptimizer decoder (MIT, Arseny Kapoulkine).
+  basis-<hash>/: Basis Universal transcoder, Apache License 2.0,
+    Binomial LLC.
+  campus_*.glb: Mitchell Technical College campus, drone
+    photogrammetry of the Mitchell Tech campus. Reduced, cropped game copy
+    (west private homes removed), not the full-resolution survey.
+  QR codes: generated at build time with segno (BSD-3-Clause).
+  No HDRI or third-party glTF models are used.

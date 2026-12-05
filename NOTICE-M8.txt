@@ -1,0 +1,16 @@
+Grid Patrol M8 (campus home base) - third-party notices
+
+gp8lib.<hash>.js
+  three.js r187 GLTFLoader, KTX2Loader, WorkerPool, BufferGeometryUtils, SkeletonUtils, ktx-parse, zstddec
+  MIT License, Copyright 2010-2026 three.js authors
+  meshoptimizer meshopt_decoder (bundled with three.js), MIT License, Copyright (c) 2016-2026 Arseny Kapoulkine
+
+basis-<hash>/basis_transcoder.js, basis-<hash>/basis_transcoder.wasm
+  Basis Universal transcoder (from three.js r187 examples/jsm/libs/basis), Apache License 2.0, Copyright 2019-2026 Binomial LLC
+
+campus_lod*_ktx2_*.glb
+  Mitchell Technical College campus, drone photogrammetry of the Mitchell Tech campus.
+  Reduced, cropped game copy (west private homes removed). Not the full-resolution survey data.
+
+QR codes
+  Generated at build time with segno (BSD-3-Clause); no third-party service or runtime library.

@@ -80,6 +80,18 @@ Same route, same FIND 6, same hitboxes and the same 120-second timer. This round
 - **New excavator model**: tracked undercarriage with rollers, a cab with glass, counterweight, boom, stick and bucket with hydraulic cylinders that move with the arm, a GNSS antenna mast, yellow paint with decals and lights. It digs into a trench and builds a spoil pile. Detail is kept light on LOW (phones).
 - Layout is checked on iPhone portrait and landscape sizes, iPad, Android and desktop, with no overlap with the corner buttons, the timer, the score or the success card. Scoring (+200 and the **Safe Digger** badge) and the timer pause during the dig are unchanged.
 
+## Round M8
+
+Same route, same FIND 6, same hitboxes and the same 120-second timer. This round adds the real Mitchell Tech campus as home base and a fast-loading start.
+
+- **Campus home base**: the drone lifts off from a launch pad on the Mitchell Tech campus during the 3-2-1 countdown and is at the usual start point when play begins. At the end it flies home to campus, and the attract loop includes a short campus flyover. The campus is a reduced, cropped copy of a drone photogrammetry model of the campus (private homes to the west are removed). It is not the full-resolution survey data, and no 3D Tiles are included.
+- **Progressive campus**: a small 1.2 MB version loads first, then the 7.7 MB main version swaps in. Tablets and desktops on a fast connection also download a sharper 29.3 MB version, which swaps in on the start or end screen, never mid-mission. The campus loads after the game is playable, with a small "Loading campus…" indicator in the corner.
+- **Loading screen**: a tiny first page paints right away with the Grid Patrol and Mitchell Tech branding, a progress bar driven by the real bytes downloaded, and short program and mission cards that rotate every few seconds (tap for the next one). Graphics warm-up happens behind it. If loading fails, it shows a friendly Retry button.
+- **QR codes**: the attract and end screens show a QR code to https://grid-patrol-drussell.vercel.app/ so players can open the game on their phone. The codes are generated at build time; no third-party service is used.
+- **Faster repeat visits**: a service worker keeps the game and campus files on the device, so a second visit or a kiosk opens quickly and works offline. The page itself is always checked online first, so new rounds show up right away. Add `?nosw` to the address to remove the service worker and its cache.
+
+Files: `index.html` is the small loader page. The game itself is `game.<hash>.html`, the campus models are `campus_*.<hash>.glb`, the model loader is `gp8lib.<hash>.js` and the texture transcoder is in `basis-<hash>/`. Hashed files never change, so browsers can cache them for a long time (`vercel.json` sets the cache headers on Vercel). Third-party notices are in `NOTICE` and `NOTICE-M8.txt`.
+
 ## Scores
 
 High scores are saved in this browser only. There is no shared kiosk scoreboard in this public copy. **SAVE** still works.
@@ -88,7 +100,7 @@ High scores are saved in this browser only. There is no shared kiosk scoreboard 
 
 Mitchell Technical College, Drone Aviation and Geospatial Technologies. The official Mitchell Tech logo is used with permission.
 
-3D engine: [three.js](https://github.com/mrdoob/three.js) r187 (MIT). See `NOTICE` and `LICENSE`.
+3D engine: [three.js](https://github.com/mrdoob/three.js) r187 (MIT). Campus model loading uses the three.js glTF/KTX2 loaders (MIT), the meshoptimizer decoder (MIT) and the Basis Universal transcoder (Apache-2.0). See `NOTICE`, `NOTICE-M8.txt` and `LICENSE`.
 
 ## Source
 
