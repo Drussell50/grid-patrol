@@ -1,0 +1,8 @@
+{
+ "name": "grid-patrol",
+ "private": true,
+ "description": "Grid Patrol static game + /api/lb leaderboard function",
+ "dependencies": {
+  "@neondatabase/serverless": "^1.2.2"
+ }
+}

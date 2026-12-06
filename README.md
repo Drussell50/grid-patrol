@@ -112,9 +112,16 @@ A campus overview at the start of both missions.
 - The mission timers do not run during the overview (power line 120 s, Campus Tour 150 s). Route, targets, hitboxes and scoring are unchanged.
 - It uses the campus model that is already loaded (no extra download) and is skipped if the campus is not loaded yet, with `?nocampus`, or with `?noovw`.
 
+## Round M11
+- **Top Pilots leaderboard.** Separate boards for the power line mission and the Campus Tour, each with Today, This week and All-time tabs (Central time; weeks start Monday). Top 10 on the start screen (tap the top-pilot line) and on both end screens, with "You're #N" after a run.
+- **Initials only.** Players enter 3 letters A–Z on big on-screen keys (no text field, no zoom). A blocklist rejects offensive initials in the game and on the server. No names, emails or other personal info are collected.
+- **Server checks** (`api/lb.js`, Vercel function): signed single-use run tokens, plausible maximums from each mission's score formula and the run time, and rate limits keyed by a hashed IP that expires within minutes.
+- **Works offline.** If the online board is unavailable (or on the kiosk), the game keeps a board on the device. The service worker never caches `/api/`.
+- **Pitch line** next to the QR codes on both end screens and as a loader card: "Liked flying over campus? That 3D campus was made from drone mapping. Learn to fly, map and build 3D models like this in Drone Aviation & Geospatial Technologies."
+
 ## Scores
 
-High scores are saved in this browser only. There is no shared kiosk scoreboard in this public copy. **SAVE** still works.
+Scores go to the shared Top Pilots board (initials only) when it is online, and are always kept in this browser too. Offline or on the kiosk, the board shows this device's scores.
 
 ## Credits
 
