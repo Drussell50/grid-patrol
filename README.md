@@ -103,6 +103,15 @@ A second mission: **Campus Tour**. Pick it from the start screen (the 🏫 Campu
 - The end screen has the QR codes and a **Play the other mission** button.
 - The tour waits for the campus model to load, and is hidden with `?nocampus`. Same loader and service worker as M8 (new cache version); `?nosw` still turns the worker off.
 
+## Round M10
+
+A campus overview at the start of both missions.
+
+- The first time you start a mission, the camera makes a 5-second high pass over the Mitchell Tech campus, then eases down behind the drone on the launch pad, and the normal 3-2-1 countdown starts.
+- Tap anywhere to skip it. It plays once per visit: replays, **Fly again** and **Play the other mission** go straight to the countdown.
+- The mission timers do not run during the overview (power line 120 s, Campus Tour 150 s). Route, targets, hitboxes and scoring are unchanged.
+- It uses the campus model that is already loaded (no extra download) and is skipped if the campus is not loaded yet, with `?nocampus`, or with `?noovw`.
+
 ## Scores
 
 High scores are saved in this browser only. There is no shared kiosk scoreboard in this public copy. **SAVE** still works.
