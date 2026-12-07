@@ -2,7 +2,7 @@
 
 A 3D kiosk game and explainer from [Mitchell Technical College](https://www.mitchelltech.edu/programs/geospatial-technologies/). Pilot a drone along a power line, find problems with thermal vision, and see how MTC students use drones, GIS, and on-campus AI.
 
-This is **Grid Patrol v4 (round 13)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
+This is **Grid Patrol v4 (round 14)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
 
 ## Play
 
@@ -133,6 +133,12 @@ A campus overview at the start of both missions.
 
 ## Round M13
 - **Higher-detail campus.** The Mitchell Tech campus model was re-exported from a reduced copy of the drone mapping data (the west homes are still cut, and the full-resolution survey and 3D Tiles are not included). The main version goes from about 255,000 to 400,000 triangles (7.7 to 8.7 MB). The sharp version for tablets and desktops goes from 255,000 to about 820,000 triangles with 8192-pixel textures (29.3 MB to 23.9 MB, now compressed as ETC1S KTX2). Phones never download the sharp version; it streams after the game is tappable on a fast connection, and swaps in only on the start or end screen. The far (2.4 MB) and low (1.2 MB) versions are unchanged. Gameplay is unchanged.
+
+## Round M14
+- **Landscape flyover reframe.** In landscape (phones, tablets, desktop) the 5-second campus overview now opens high over the south-southeast and looks steeply down, so the whole cropped campus is centered in frame. The highway at the north edge and the cut west edge stay out of view. Portrait is unchanged. The overview still ends on the same chase camera behind the drone.
+- **Fault and heat effects.** Small orange sparks flicker at the broken crossarm and the storm-damage site, and a soft glow with rising heat puffs shows on the hot targets when thermal view is on. Each is one pooled, instanced draw, only active near the targets while you fly, and never part of hit testing.
+- **Light vignette.** Tablets and desktops at HIGH quality get a very light edge vignette (a CSS overlay, not an extra render pass). Phones get no post effect. A bloom pass was left out to protect load time and frame rate.
+- Add `?nom14` to turn all of round 14 off (the overview goes back to the round 13 camera path). Gameplay, hitboxes, timers, HUD and buttons are unchanged.
 
 ## Scores
 
