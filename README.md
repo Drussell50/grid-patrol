@@ -2,7 +2,7 @@
 
 A 3D kiosk game and explainer from [Mitchell Technical College](https://www.mitchelltech.edu/programs/geospatial-technologies/). Pilot a drone along a power line, find problems with thermal vision, and see how MTC students use drones, GIS, and on-campus AI.
 
-This is **Grid Patrol v4 (round 12a)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
+This is **Grid Patrol v4 (round 12b)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
 
 ## Play
 
@@ -123,6 +123,9 @@ A campus overview at the start of both missions.
 ## Round M12a
 - **Faster drawing, same look.** At load the game merges the parts of its procedural models that never move on their own (substation, special poles, wind turbine towers, rotors and beacons, the pole-line hardware, the data center and the drone body) into one piece per material. On an emulated iPhone 390x844 at LOW quality, draw calls at the pad dropped from about 675 to about 315; on a tablet at HIGH, from about 775 to about 230. Gameplay, targets, hit areas, timers and controls are unchanged. Add `?nom12` to the URL to turn it off for comparison.
 - **Asset register.** `ASSETS.md` lists every model, texture and library with its source and license.
+
+## Round M12b
+- **New drone body.** A streamlined procedural body with a canopy, nose sensor window, battery pack, tapered arms, motor cans and landing skids. Props, lights and the camera gimbal behave exactly as before, and the body is still drawn in one piece per material, so it adds no draw calls. Add `?nom12b` to the URL to see the round 12a body.
 
 ## Scores
 

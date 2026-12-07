@@ -2367,6 +2367,41 @@ function instMerge(o){var G={},n0=0,n1=0,A=new T.Matrix4(),B=new T.Matrix4();
   o.add(im);ms.forEach(function(m){m.visible=!1;m.userData.gp12hidden=1});n0+=ms.length;n1++});
  GP12.stats.poleline=(GP12.stats.poleline||0)+(n0-n1)}
 function isDC(o){if(!o.isGroup||o.name)return!1;var b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());return c.x>950&&c.x<1110&&s.x>120&&s.x<260&&s.z>60&&s.z<200&&s.y<60}
+
+/* M12b: new procedural drone body (self-made). Replaces the merged static body only; props, blurs, LEDs, gimbal, glow and strobe
+   are the original objects and keep their animation. Built in drone-local units (the game scales the drone by 2.6) and merged
+   into one mesh per existing drone material, so the drone keeps its rim light, thermal dimming and shadow. ?nom12b keeps the M12a body. */
+function droneBody(d){var Q=new URLSearchParams(location.search);if(Q.has('nom12b'))return;
+ var old=d.children.filter(function(o){return o.isMesh&&(o.name==='gp12merged'||(o.geometry&&o.geometry.type==='ExtrudeGeometry'))&&o.visible});
+ if(!old.length)return;var M={};d.traverse(function(o){if(o.isMesh&&o.material&&o.material.color&&!o.material.transparent){var h=o.material.color.getHexString();M[h]=M[h]||o.material}});
+ var mb=M['5d7088'],mf=M['55657a']||mb,my=M['facc15']||mb,mk=M['4b5563']||mf,mr=M['d9b21a']||my,mc=M['111827']||mk;if(!mb)return;
+ var P={},v=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3();
+ function add(mat,geo,x,y,z,rx,ry,rz,sx,sy,sz,cast){var m=new T.Mesh(geo,mat);m.matrixAutoUpdate=!1;e.set(rx||0,ry||0,rz||0);q.setFromEuler(e);sc.set(sx||1,sy||1,sz||1);
+  m.matrixWorld.compose(v.set(x,y,z),q,sc);m.castShadow=cast!==!1;var k=mat.uuid;(P[k]=P[k]||[]).push(m)}
+ var S=new T.SphereGeometry(1,18,9),C=function(r0,r1,h,n){return new T.CylinderGeometry(r0,r1,h,n||10,1,!1)},B=function(x,y,z){return new T.BoxGeometry(x,y,z)};
+ /* fuselage: streamlined shell, darker canopy, nose sensor window, tail battery */
+ add(mb,S,0,.1,0,0,0,0,.235,.078,.165);
+ add(mk,S,.03,.15,0,0,0,0,.14,.045,.1,!1);
+ add(mc,S,.19,.1,0,0,0,0,.055,.038,.085,!1);
+ add(mk,B(.14,.035,.12),-.14,.14,0);
+ add(my,B(.145,.008,.125),-.14,.161,0,0,0,0,1,1,1,!1);
+ /* side accent stripes (yellow, like the old body) */
+ add(my,B(.26,.014,.006),0,.105,.163,0,0,0,1,1,1,!1);add(my,B(.26,.014,.006),0,.105,-.163,0,0,0,1,1,1,!1);
+ /* arms: tapered carbon tubes out to each motor (motors sit at x,z = +-.28, y .12) */
+ [[.28,.28],[-.28,.28],[.28,-.28],[-.28,-.28]].forEach(function(a){var ang=Math.atan2(a[1],a[0]),L=Math.hypot(a[0],a[1])-.1;
+  add(mf,C(.02,.03,L,8),Math.cos(ang)*(L/2+.08),.11,Math.sin(ang)*(L/2+.08),0,-ang,Math.PI/2);
+  add(mk,C(.052,.056,.085,12),a[0],.12,a[1],0,0,0,1,1,1,!1);           /* motor can */
+  add(mf,C(.06,.06,.012,12),a[0],.08,a[1],0,0,0,1,1,1,!1);             /* motor mount */
+  add(mr,new T.TorusGeometry(.052,.008,4,14).rotateX(Math.PI/2),a[0],.155,a[1],0,0,0,1,1,1,!1); /* gold motor ring */
+  add(my,B(.03,.01,.012),Math.cos(ang)*.27,.115,Math.sin(ang)*.27,0,-ang,0,1,1,1,!1)});  /* arm tip marker */
+ /* landing gear: 4 angled struts and 2 skid rails */
+ [[.12,.13],[-.12,.13],[.12,-.13],[-.12,-.13]].forEach(function(a){add(mf,C(.007,.007,.11,6),a[0],.02,a[1]+Math.sign(a[1])*.012,Math.sign(a[1])*.25,0,0)});
+ add(mf,C(.009,.009,.38,8),0,-.035,.155,0,0,Math.PI/2);add(mf,C(.009,.009,.38,8),0,-.035,-.155,0,0,Math.PI/2);
+ /* antennas */
+ add(mk,C(.003,.003,.08,6),-.17,.17,.05,0,0,.2,1,1,1,!1);add(mk,C(.003,.003,.08,6),-.17,.17,-.05,0,0,-.2,1,1,1,!1);
+ var holder=new T.Group();holder.updateMatrixWorld=function(){};var n=0;
+ Object.keys(P).forEach(function(k){var ms=P[k];var geo=bake(holder,ms);var mm=new T.Mesh(geo,ms[0].material);mm.name='gp12body';mm.castShadow=ms.some(function(m){return m.castShadow});mm.receiveShadow=!0;d.add(mm);n++});
+ old.forEach(function(o){o.visible=!1;o.userData.gp12hidden=1});GP12.stats.body=n;GP12.body={meshes:n,replaced:old.length}}
 GP12.boot=function(ctx){if(!GP12.on||GP12.done)return;GP12.done=1;var t0=performance.now();
  try{T=ctx.THREE;var sc=ctx.scene,ID=function(m){return m.uuid};sc.updateMatrixWorld(!0);
   sc.children.slice().forEach(function(o){
@@ -2384,6 +2419,7 @@ GP12.boot=function(ctx){if(!GP12.on||GP12.done)return;GP12.done=1;var t0=perform
    var sh=0,ws=new T.Vector3();d.updateMatrixWorld(!0);d.traverse(function(o){if(!o.isMesh||!o.castShadow||o.name==='gp12merged')return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
     o.getWorldScale(ws);if(o.geometry.boundingSphere.radius*Math.max(ws.x,ws.y,ws.z)<.3){o.castShadow=!1;sh++}});GP12.stats.droneShadowOff=sh;
    GP12.blurs=(d.userData.blurs||[]).filter(function(b){return b&&b.material})}
+   if(!GP12.noBody)try{droneBody(d)}catch(e){GP12.err='body '+e;L('body err '+e)}
  }catch(e){GP12.err=String(e);L('err '+e)}
  GP12.ms=Math.round(performance.now()-t0);L('merged '+JSON.stringify(GP12.stats)+' in '+GP12.ms+' ms')};
 /* per frame: fully transparent prop blurs (hover) are skipped instead of drawn at opacity 0 */
