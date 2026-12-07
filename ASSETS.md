@@ -19,4 +19,4 @@ with the exact source URL and license recorded here. No brand names or logos on 
 | QR codes | End screen and start screen | Generated at build time with segno | BSD-3-Clause (tool); codes themselves have no license |
 | `@neondatabase/serverless` (server only, `api/lb.js`) | Leaderboard function | https://github.com/neondatabase/serverless | MIT |
 
-No HDRI, third-party glTF models, external textures, fonts or audio files are used as of round M14.
+No HDRI, third-party glTF models, external textures, fonts or audio files are used as of round M16.

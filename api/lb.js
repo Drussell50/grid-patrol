@@ -12,6 +12,22 @@ const crypto=require('crypto');
 const BLOCK=new Set(["ANL","ANS","ARS","ASS","AZZ","BCH","BCK","BJS","BUM","CHK","CLT","CNT","COC","COK","COQ","CRK","CUC","CUK","CUM","CUN","DCK","DIC","DIK","DIX","DTF","DYK","FAG","FAP","FCK","FCU","FFS","FKN","FKR","FKU","FKY","FML","FUC","FUG","FUK","FUQ","FUU","FUX","GAY","GOK","GYP","HAG","HIV","HLL","HOE","HOR","JAP","JEW","JIZ","KIK","KKK","KNT","KOK","KUM","KYS","LSD","MUF","NAZ","NGA","NGG","NGR","NIG","NIP","PCP","PEE","PHK","PIS","PMS","PNS","POO","POS","PRN","PUD","PUS","RAP","RET","SEX","SHI","SHT","SLT","SOB","SPC","SPK","STD","SUK","SUX","SXY","TIT","TRD","TWT","VAG","WAD","WOP","WTF","XXX"]);
 const ORIGINS=new Set(['https://drussell50.github.io','https://grid-patrol-drussell.vercel.app','https://grid-patrol.vercel.app','https://grid-patrol-git-main-drussell.vercel.app'].concat(String(process.env.LB_EXTRA_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean)));
 const TTL_S=1800,KEEP=200,SLACK=3;
+/* M15 reading pause: the game holds ~3 s after each power-line scan (find) and after each campus-tour ring except the last (that ends the run).
+   Clients (M15+) send d.pc (number of pauses) and d.pz (total paused ms). Rule, applied after the normal checks:
+     - neither key present (M14 and older clients): pause = 0, validated exactly as before;
+     - only one of the two present, either not an integer: 422 'pause';
+     - 0 <= pc <= pauses the run could have had: power line pc <= f (finds); tour pc <= n-1 when all 7 rings were flown, else pc <= n;
+     - 0 <= pz <= pc*PAUSE_CAP_MS (PAUSE_CAP_MS = 3500 per pause; the client countdown is 3000 ms); pc=0 requires pz=0: else 422 'pause';
+     - the paused time is left out of the run's time: need' = need + pz/1000, reject 'too-quick' when age < need'. */
+const PAUSE_CAP_MS=3500;
+function pauseOf(m,d){
+ const hc=d.pc!==undefined,hz=d.pz!==undefined;
+ if(!hc&&!hz)return {pt:0};
+ const pc=int(d.pc),pz=int(d.pz);
+ if(pc==null||pz==null)return 'pause';
+ const maxPc=m==='pl'?int(d.f):(int(d.n)===7?6:int(d.n));
+ if(maxPc==null||pc<0||pc>maxPc||pz<0||pz>pc*PAUSE_CAP_MS)return 'pause';
+ return {pt:pz/1000}}
 const LIM={start:[40,600],submit:[8,600],read:[120,60]};
 /* plausible maximums, from the game's own score formulas:
    power line: 100 per find (6 targets + 6 bonus flags), AI scan bonus 150 (once), safe dig 200 (once), reach the data center 250 + 10 per second left; 120 s timer.
@@ -108,7 +124,8 @@ module.exports=async function handler(req,res){
    if(!used.length)return send(res,409,{ok:false,err:'token-used'},origin);
    const s=b.s;if(!Number.isInteger(s)||s<=0||s>M.max)return send(res,422,{ok:false,err:'score'},origin);
    const v=M.check(s,b.d||{});if(typeof v==='string')return send(res,422,{ok:false,err:v},origin);
-   if(age<v.need)return send(res,422,{ok:false,err:'too-quick'},origin);
+   const pz=pauseOf(p.m,b.d||{});if(typeof pz==='string')return send(res,422,{ok:false,err:pz},origin);
+   if(age<v.need+pz.pt)return send(res,422,{ok:false,err:'too-quick'},origin);
    const c=ct(now),k6=crypto.randomBytes(3).toString('hex');
    await cfg('INSERT INTO gp11_scores (m,ini,s,day,week,k) VALUES ($1,$2,$3,$4,$5,$6)',[p.m,b.i,s,c.day,c.week,k6]);
    const [rank,bd]=await Promise.all([ranks(cfg,p.m,s,now),boards(cfg,p.m,now)]);

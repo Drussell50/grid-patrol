@@ -2,7 +2,7 @@
 
 A 3D kiosk game and explainer from [Mitchell Technical College](https://www.mitchelltech.edu/programs/geospatial-technologies/). Pilot a drone along a power line, find problems with thermal vision, and see how MTC students use drones, GIS, and on-campus AI.
 
-This is **Grid Patrol v4 (round 14)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
+This is **Grid Patrol v4 (round 16)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
 
 ## Play
 
@@ -139,6 +139,17 @@ A campus overview at the start of both missions.
 - **Fault and heat effects.** Small orange sparks flicker at the broken crossarm and the storm-damage site, and a soft glow with rising heat puffs shows on the hot targets when thermal view is on. Each is one pooled, instanced draw, only active near the targets while you fly, and never part of hit testing.
 - **Light vignette.** Tablets and desktops at HIGH quality get a very light edge vignette (a CSS overlay, not an extra render pass). Phones get no post effect. A bloom pass was left out to protect load time and frame rate.
 - Add `?nom14` to turn all of round 14 off (the overview goes back to the round 13 camera path). Gameplay, hitboxes, timers, HUD and buttons are unchanged.
+
+## Round M16
+- **Explore page scroll fix.** The loader's `html,body{height:100%;overflow:hidden}` rule was never lifted, so the "Explore more" program page was clipped to one screen: the mouse wheel, trackpad, PageDown/Space/arrow keys (desktop Chromium and Firefox) and touch scrolling (phones and tablets) did nothing. The page now unlocks scrolling only while the explore page is open (`html.gpx`, set on enter and cleared on leave, with the scroll position reset), so the game screens, the iOS bar-hide setup and every in-game control stay exactly as they were.
+- **Reading pause.** After each power line scan result and after each Campus Tour ring (not the last ring, which ends the tour) the game holds for a 3 second countdown so the info card can be read. A **Continue** button becomes tappable after about 1 second. The game timer, drone input and physics are all frozen for the pause, so reading never costs points. `?nopause` turns it off.
+- **Leaderboard rule for the pause** (`api/lb.js`). New clients send `pc` (number of pauses) and `pz` (total paused milliseconds) with the score parts. The server:
+  - treats a score with neither field (older clients) exactly as before;
+  - rejects (422 `pause`) a submit with only one of the two, or with non-integer, negative or null values;
+  - requires `0 <= pc <= pauses the run could have had` (power line: `pc <= f`, the number of scans; tour: `pc <= n-1` when all 7 rings were flown, otherwise `pc <= n`);
+  - requires `0 <= pz <= pc x 3500 ms` (a pause is 3000 ms; the cap is 3500 ms each), and `pc = 0` needs `pz = 0`;
+  - leaves the paused time out of the run's time: the usual minimum-time check `age >= need` becomes `age >= need + pz/1000` (422 `too-quick`).
+  The GitHub Pages copy has no API of its own; its client posts to the same Vercel `/api/lb`, so one server deploy covers both sites.
 
 ## Scores
 
