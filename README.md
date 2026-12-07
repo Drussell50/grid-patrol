@@ -2,7 +2,7 @@
 
 A 3D kiosk game and explainer from [Mitchell Technical College](https://www.mitchelltech.edu/programs/geospatial-technologies/). Pilot a drone along a power line, find problems with thermal vision, and see how MTC students use drones, GIS, and on-campus AI.
 
-This is **Grid Patrol v4 (round 12b)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
+This is **Grid Patrol v4 (round 12c)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
 
 ## Play
 
@@ -126,6 +126,10 @@ A campus overview at the start of both missions.
 
 ## Round M12b
 - **New drone body.** A streamlined procedural body with a canopy, nose sensor window, battery pack, tapered arms, motor cans and landing skids. Props, lights and the camera gimbal behave exactly as before, and the body is still drawn in one piece per material, so it adds no draw calls. Add `?nom12b` to the URL to see the round 12a body.
+
+## Round M12c
+- **Better hardware and site models.** Ribbed insulators on every pole (target poles too, so they still match), pole-top transformers with cooling fins and ribbed bushings, conservator tanks and ribbed bushings at the substation, a detailed control house, and roof parapets on the data center. Everything is drawn with the scene's existing materials and batched into existing draws, so it adds no draw calls and actually renders about 8% fewer triangles. Add `?nom12c` to the URL to see the round 12b models.
+- **Tablet corner fix.** At the 1180x820 tablet size the title-screen button now sits 4 px further left, so it no longer touches the full-screen button. No other screen size changes.
 
 ## Scores
 

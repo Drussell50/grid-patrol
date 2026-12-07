@@ -2402,8 +2402,76 @@ function droneBody(d){var Q=new URLSearchParams(location.search);if(Q.has('nom12
  var holder=new T.Group();holder.updateMatrixWorld=function(){};var n=0;
  Object.keys(P).forEach(function(k){var ms=P[k];var geo=bake(holder,ms);var mm=new T.Mesh(geo,ms[0].material);mm.name='gp12body';mm.castShadow=ms.some(function(m){return m.castShadow});mm.receiveShadow=!0;d.add(mm);n++});
  old.forEach(function(o){o.visible=!1;o.userData.gp12hidden=1});GP12.stats.body=n;GP12.body={meshes:n,replaced:old.length}}
+/* M12c: better procedural low-poly models (self-made, no outside assets). Built before the batching pass from each rig's own
+   materials, with the same castShadow flag and vertex attributes as an existing sibling, so the batching folds every new part
+   into a draw that already exists: zero added draw calls, no new shadow casters. Replaced originals are hidden, never deleted,
+   so raycasts, hitboxes, highlights and every gameplay reference are unchanged. ?nom12c keeps the M12b models.
+   - insulators (power line + every special pole, target poles too so they still match): torus stacks -> one ribbed lathe each
+   - pole-top transformers: tank with rims, lid, cooling fins, ribbed bushings, mounting band
+   - substation: ribbed bushing skirts (lathe) and a conservator tank on each transformer
+   - AI data center: roof parapets on the two halls */
+function likeGeo(geo,ref){var rg=ref.geometry;geo=geo.toNonIndexed?geo:geo;
+ Object.keys(geo.attributes).forEach(function(k){if(!rg.attributes[k])geo.deleteAttribute(k)});
+ Object.keys(rg.attributes).forEach(function(k){if(geo.attributes[k])return;var s=rg.attributes[k],n=geo.attributes.position.count,z=s.itemSize,a=new Float32Array(n*z),av=[0,0,0,0];
+  if(k==='color'){for(var i=0;i<s.count;i++)for(var j=0;j<z;j++)av[j]+=s.getComponent(i,j)/s.count}
+  for(var i=0;i<n;i++)for(var j=0;j<z;j++)a[i*z+j]=av[j];geo.setAttribute(k,new T.BufferAttribute(a,z))});
+ geo.clearGroups&&geo.clearGroups();return geo}
+function addLike(ref,geo,x,y,z,rx,ry,rz,parent){var m=new T.Mesh(likeGeo(geo,ref),ref.material);m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);
+ m.castShadow=ref.castShadow;m.receiveShadow=ref.receiveShadow;m.userData.gp12c=1;(parent||ref.parent).add(m);return m}
+function lathe(P,seg){return new T.LatheGeometry(P.map(function(p){return new T.Vector2(p[0],p[1])}),seg||10)}
+function insGeo(){return lathe([[0,0],[.06,0],[.06,.03],[.035,.035],[.07,.045],[.07,.055],[.035,.07],[.07,.085],[.07,.095],[.035,.11],[.07,.125],[.07,.135],[.03,.15],[.02,.17],[.02,.23],[0,.23]])}
+function bushGeo(){return lathe([[0,0],[.035,0],[.035,.02],[.02,.03],[.045,.045],[.02,.06],[.042,.075],[.02,.09],[.036,.105],[.015,.12],[.015,.2],[0,.2]],8)}
+function col(o){return o.material&&o.material.color?o.material.color.getHexString():''}
+function gp(o){return o.geometry&&o.geometry.parameters||{}}
+function near(a,b){return Math.abs(a-b)<1e-3}
+function models(sc){var S={ins:0,inst:0,xf:0,sub:0,dc:0};
+ sc.children.slice().forEach(function(o){
+  if(isInstRig(o)){/* power line: hide the 3 torus stacks, add 3 instanced lathe insulators on the same instance matrices */
+   var base=o.children.filter(function(c){var p=gp(c);return col(c)==='b8c4d4'&&c.geometry.type==='CylinderGeometry'&&near(p.radiusTop,.06)&&near(p.height,.03)});
+   if(base.length){o.children.forEach(function(c){if(col(c)==='b8c4d4'&&c.userData.gp12c!==1)c.visible=!1});
+    base.forEach(function(b){var g=likeGeo(insGeo().translate(0,-.015,0),b);var im=new T.InstancedMesh(g,b.material,b.count);im.instanceMatrix.copy(b.instanceMatrix);
+     im.castShadow=b.castShadow;im.receiveShadow=b.receiveShadow;im.frustumCulled=b.frustumCulled;im.userData.gp12c=1;o.add(im);S.inst++})}
+   return}
+  if(isRig(o)){var stacks=new Set();o.traverse(function(c){if(c.isMesh&&c.geometry.type==='TorusGeometry'&&near(gp(c).radius,.055)&&col(c)==='b8c4d4'&&c.parent!==o)stacks.add(c.parent)});
+   stacks.forEach(function(st){var ref=null;st.children.forEach(function(c){if(c.isMesh&&col(c)==='b8c4d4'){if(!ref&&c.geometry.type==='CylinderGeometry'&&near(gp(c).radiusTop,.06))ref=c;c.visible=!1}});
+    if(ref){addLike(ref,insGeo(),0,0,0,0,0,0,st);S.ins++}});
+   var tank=null,bush=[],band=null;o.traverse(function(c){if(!c.isMesh||c.userData.gp12c)return;var p=gp(c);
+    if(col(c)==='444455'&&c.geometry.type==='CylinderGeometry'&&near(p.radiusTop,.25)&&near(p.height,.5))tank=c;
+    else if(col(c)==='8899aa'&&c.geometry.type==='CylinderGeometry'&&near(p.radiusTop,.03))bush.push(c);
+    else if(col(c)==='777788'&&!band)band=c});
+   if(tank&&tank.visible){var x=tank.position.x,y0=tank.position.y-.25,z=tank.position.z;tank.visible=!1;
+    addLike(tank,new T.CylinderGeometry(.26,.26,.56,14),x,y0+.28,z);
+    addLike(tank,new T.CylinderGeometry(.285,.285,.035,14),x,y0+.02,z);
+    addLike(tank,new T.CylinderGeometry(.295,.295,.04,14),x,y0+.58,z);
+    addLike(tank,new T.CylinderGeometry(.12,.2,.05,14),x,y0+.625,z);
+    for(var k=0;k<8;k++){var a=k/8*Math.PI*2+Math.PI/8;addLike(tank,new T.BoxGeometry(.1,.38,.022),x+Math.cos(a)*.3,y0+.28,z+Math.sin(a)*.3,0,-a,0)}
+    bush.forEach(function(b){b.visible=!1;addLike(b,bushGeo(),b.position.x,y0+.6,b.position.z)});
+    if(band)addLike(band,new T.CylinderGeometry(.19,.21,.07,12),x,y0-.05,z,0,0,0,tank.parent);S.xf++}
+   return}
+  if(o.name==='substation'){var bs=new Set();o.traverse(function(c){if(c.isMesh&&c.geometry.type==='TorusGeometry'&&col(c)==='9a9486')bs.add(c.parent)});
+   bs.forEach(function(B){var tor=B.children.filter(function(c){return c.isMesh&&c.geometry.type==='TorusGeometry'&&col(c)==='9a9486'});if(!tor.length)return;
+    var ys=tor.map(function(c){return c.position.y}).sort(function(a,b){return a-b}),R=gp(tor[0]).radius,t=gp(tor[0]).tube,ri=R-t*.4,ro=R+t*1.1,P=[[ri,ys[0]-.04]];
+    ys.forEach(function(y){P.push([ri,y-.03],[ro,y-.008],[ro,y+.008],[ri,y+.03])});P.push([ri,ys[ys.length-1]+.04]);
+    tor.forEach(function(c){c.visible=!1});addLike(tor[0],lathe(P,12),tor[0].position.x,0,tor[0].position.z,0,0,0,B);S.sub++});
+   o.traverse(function(c){if(!c.isMesh||c.userData.gp12c||col(c)!=='556069'||c.geometry.type!=='BoxGeometry')return;var p=gp(c);if(!near(p.width,3.3))return;
+    var X=c.position.x,Y=c.position.y,Z=c.position.z-.72;
+    addLike(c,new T.CylinderGeometry(.3,.3,1.9,12),X,Y+.62,Z,0,0,Math.PI/2);
+    addLike(c,new T.BoxGeometry(.08,.42,.08),X-.6,Y+.31,Z);addLike(c,new T.BoxGeometry(.08,.42,.08),X+.6,Y+.31,Z);
+    addLike(c,new T.CylinderGeometry(.03,.03,.5,6),X+.5,Y+.62,Z+.42,Math.PI/2.6,0,0);S.sub++});
+   o.traverse(function(c){if(!c.isMesh||c.userData.gp12c||col(c)!=='7d828a'||c.geometry.type!=='BoxGeometry')return;var p=gp(c);if(!(near(p.width,6)&&near(p.height,3.2)))return;
+    var X=c.position.x,Y=c.position.y+p.height/2,Z=c.position.z;/* control house: roof overhang, parapet cap, rooftop HVAC unit, door frame */
+    addLike(c,new T.BoxGeometry(p.width+.5,.16,p.depth+.5),X,Y+.08,Z);addLike(c,new T.BoxGeometry(1.4,.6,1),X+1.2,Y+.46,Z-.6);
+    addLike(c,new T.BoxGeometry(1.1,2.2,.12),X-1.5,c.position.y-p.height/2+1.1,Z+p.depth/2+.03);S.sub++});
+   return}
+  if(isDC(o)){o.children.forEach(function(c){if(!c.isMesh||col(c)!=='3a4652'||c.geometry.type!=='BoxGeometry')return;var p=gp(c);if(!(p.width>50&&p.height>10))return;
+    var X=c.position.x,Y=c.position.y+p.height/2+.45,Z=c.position.z,w=p.width,d=p.depth;
+    addLike(c,new T.BoxGeometry(w+.4,.9,.35),X,Y,Z+d/2+.02);addLike(c,new T.BoxGeometry(w+.4,.9,.35),X,Y,Z-d/2-.02);
+    addLike(c,new T.BoxGeometry(.35,.9,d),X+w/2+.02,Y,Z);addLike(c,new T.BoxGeometry(.35,.9,d),X-w/2-.02,Y,Z);S.dc++})}
+ });
+ sc.updateMatrixWorld(!0);GP12.stats.m12c=S;return S}
 GP12.boot=function(ctx){if(!GP12.on||GP12.done)return;GP12.done=1;var t0=performance.now();
  try{T=ctx.THREE;var sc=ctx.scene,ID=function(m){return m.uuid};sc.updateMatrixWorld(!0);
+  if(!new URLSearchParams(location.search).has('nom12c'))try{models(sc)}catch(e){GP12.errc=String(e);L('m12c err '+e)}
   sc.children.slice().forEach(function(o){
    if(o.name==='substation')merge(o,collect(o,new Set()),ID,'substation');
    else if(o.name==='windTurbine'){var P=protectedSet(o),r=o.userData.rotor;
@@ -2424,9 +2492,10 @@ GP12.boot=function(ctx){if(!GP12.on||GP12.done)return;GP12.done=1;var t0=perform
  GP12.ms=Math.round(performance.now()-t0);L('merged '+JSON.stringify(GP12.stats)+' in '+GP12.ms+' ms')};
 /* per frame: fully transparent prop blurs (hover) are skipped instead of drawn at opacity 0 */
 GP12.tick=function(){var b=GP12.blurs;if(!b)return;for(var i=0;i<b.length;i++)b[i].visible=b[i].material.opacity>.004};
-GP12.info=function(){return {on:GP12.on,stats:GP12.stats,ms:GP12.ms,err:GP12.err||null,log:GP12.log.slice(-6)}};
+GP12.info=function(){return {on:GP12.on,errc:GP12.errc||null,stats:GP12.stats,ms:GP12.ms,err:GP12.err||null,log:GP12.log.slice(-6)}};
 })();
 </script>
+<style id="gpm12c-css">@media (orientation:landscape) and (min-width:1160px) and (max-width:1190px) and (min-height:760px) and (max-height:860px){.gpm #qBtn{margin-right:calc(min(6vw,9vh) + 4px)!important}}</style>
 </head>
 <body>
 <!-- Grid Patrol v4. Includes three.js r187 WebGPU build + addons (SkyMesh, CSMShadowNode, GTAO, Bloom, SMAA, FXAA) (MIT License, Copyright 2010-2026 three.js authors, https://github.com/mrdoob/three.js). All 3D models are procedural code; no external assets. -->

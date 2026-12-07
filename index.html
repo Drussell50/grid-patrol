@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <title>Grid Patrol 3D: Drones, GIS &amp; the Grid | Mitchell Tech</title>
-<link rel="preload" href="game.2e2fdc5cd1.html" as="fetch" crossorigin>
+<link rel="preload" href="game.1757a256c6.html" as="fetch" crossorigin>
 <style id="gpLdCss">
 html,body{margin:0;background:#0b1739;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;touch-action:manipulation}
 #gpLd{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;background:radial-gradient(120% 90% at 50% 0%,#1e3a8a 0%,#0b1739 60%,#071027 100%);color:#e0f2fe;font:700 16px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:calc(14px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));box-sizing:border-box;transition:opacity .5s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -60,7 +60,7 @@ html,body{margin:0;background:#0b1739;height:100%;overflow:hidden;-webkit-text-s
  <div class="err"><div>Hmm, the game didn't load. Check your connection and try again.</div><button type="button" id="gpLdR">Retry</button></div>
 </div>
 <script>(function(){var d=document,L=d.getElementById('gpLd'),B=d.getElementById('gpLdB'),S=d.getElementById('gpLdS'),C=[].slice.call(d.querySelectorAll('#gpLdC .card')),D=[].slice.call(d.querySelectorAll('#gpLdD i')),ci=0,rdy=0,done=0,Q=new URLSearchParams(location.search);
-var G=window.GPLD={t0:performance.now(),m:{},err:null,build:'2e2fdc5cd1'};function mk(k){G.m[k]=Math.round(performance.now())}
+var G=window.GPLD={t0:performance.now(),m:{},err:null,build:'1757a256c6'};function mk(k){G.m[k]=Math.round(performance.now())}
 function card(n){C[ci].classList.remove('on');D[ci].classList.remove('on');ci=(n+C.length)%C.length;C[ci].classList.add('on');D[ci].classList.add('on')}
 var iv;function tick(){clearInterval(iv);iv=setInterval(function(){if(rdy)fin();else card(ci+1)},3000)}tick();
 L.addEventListener('pointerdown',function(e){if(e.target.id==='gpLdR')return;e.preventDefault();if(rdy)fin();else{card(ci+1);tick()}});
@@ -72,7 +72,7 @@ function inject(txt){var doc=new DOMParser().parseFromString(txt,'text/html');[]
  var sc=[].slice.call(doc.querySelectorAll('script'));sc.forEach(function(s){s.parentNode.removeChild(s)});
  var f=d.createDocumentFragment();[].slice.call(doc.body.childNodes).forEach(function(n){f.appendChild(d.importNode(n,!0))});d.body.insertBefore(f,L);
  sc.forEach(function(s){var n=d.createElement('script');for(var i=0;i<s.attributes.length;i++)n.setAttribute(s.attributes[i].name,s.attributes[i].value);n.text=s.text;d.body.appendChild(n)})}
-async function go(){try{mk('start');var r=await fetch('game.2e2fdc5cd1.html',{credentials:'same-origin'});if(!r.ok)throw new Error('HTTP '+r.status);var rd=r.body&&r.body.getReader?r.body.getReader():null,parts=[],got=0,T=2693322;
+async function go(){try{mk('start');var r=await fetch('game.1757a256c6.html',{credentials:'same-origin'});if(!r.ok)throw new Error('HTTP '+r.status);var rd=r.body&&r.body.getReader?r.body.getReader():null,parts=[],got=0,T=2700821;
  if(rd){for(;;){var x=await rd.read();if(x.done)break;parts.push(x.value);got+=x.value.length;pr(got/T*85,'Loading game…')}}else{parts.push(new Uint8Array(await r.arrayBuffer()))}
  var u=new Uint8Array(parts.reduce(function(a,b){return a+b.length},0)),o=0;parts.forEach(function(p){u.set(p,o);o+=p.length});mk('payload');pr(85,'Warming up graphics…');
  await new Promise(function(r2){setTimeout(r2,30)});inject(new TextDecoder().decode(u));mk('injected');
