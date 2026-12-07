@@ -2,7 +2,7 @@
 
 A 3D kiosk game and explainer from [Mitchell Technical College](https://www.mitchelltech.edu/programs/geospatial-technologies/). Pilot a drone along a power line, find problems with thermal vision, and see how MTC students use drones, GIS, and on-campus AI.
 
-This is **Grid Patrol v4 (round 12c)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
+This is **Grid Patrol v4 (round 13)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
 
 ## Play
 
@@ -85,7 +85,7 @@ Same route, same FIND 6, same hitboxes and the same 120-second timer. This round
 Same route, same FIND 6, same hitboxes and the same 120-second timer. This round adds the real Mitchell Tech campus as home base and a fast-loading start.
 
 - **Campus home base**: the drone lifts off from a launch pad on the Mitchell Tech campus during the 3-2-1 countdown and is at the usual start point when play begins. At the end it flies home to campus, and the attract loop includes a short campus flyover. The campus is a reduced, cropped copy of a drone photogrammetry model of the campus (private homes to the west are removed). It is not the full-resolution survey data, and no 3D Tiles are included.
-- **Progressive campus**: a small 1.2 MB version loads first, then the 7.7 MB main version swaps in. Tablets and desktops on a fast connection also download a sharper 29.3 MB version, which swaps in on the start or end screen, never mid-mission. The campus loads after the game is playable, with a small "Loading campus…" indicator in the corner.
+- **Progressive campus**: a small 1.2 MB version loads first, then the 8.7 MB main version (about 400,000 triangles) swaps in. Tablets and desktops on a fast connection also download a much sharper 23.9 MB version (about 820,000 triangles, 8192-pixel textures), which swaps in on the start or end screen, never mid-mission. The campus loads after the game is playable, with a small "Loading campus…" indicator in the corner.
 - **Loading screen**: a tiny first page paints right away with the Grid Patrol and Mitchell Tech branding, a progress bar driven by the real bytes downloaded, and short program and mission cards that rotate every few seconds (tap for the next one). Graphics warm-up happens behind it. If loading fails, it shows a friendly Retry button.
 - **QR codes**: the attract and end screens show a QR code to https://grid-patrol-drussell.vercel.app/ so players can open the game on their phone. The codes are generated at build time; no third-party service is used.
 - **Faster repeat visits**: a service worker keeps the game and campus files on the device, so a second visit or a kiosk opens quickly and works offline. The page itself is always checked online first, so new rounds show up right away. Add `?nosw` to the address to remove the service worker and its cache.
@@ -130,6 +130,9 @@ A campus overview at the start of both missions.
 ## Round M12c
 - **Better hardware and site models.** Ribbed insulators on every pole (target poles too, so they still match), pole-top transformers with cooling fins and ribbed bushings, conservator tanks and ribbed bushings at the substation, a detailed control house, and roof parapets on the data center. Everything is drawn with the scene's existing materials and batched into existing draws, so it adds no draw calls and actually renders about 8% fewer triangles. Add `?nom12c` to the URL to see the round 12b models.
 - **Tablet corner fix.** At the 1180x820 tablet size the title-screen button now sits 4 px further left, so it no longer touches the full-screen button. No other screen size changes.
+
+## Round M13
+- **Higher-detail campus.** The Mitchell Tech campus model was re-exported from a reduced copy of the drone mapping data (the west homes are still cut, and the full-resolution survey and 3D Tiles are not included). The main version goes from about 255,000 to 400,000 triangles (7.7 to 8.7 MB). The sharp version for tablets and desktops goes from 255,000 to about 820,000 triangles with 8192-pixel textures (29.3 MB to 23.9 MB, now compressed as ETC1S KTX2). Phones never download the sharp version; it streams after the game is tappable on a fast connection, and swaps in only on the start or end screen. The far (2.4 MB) and low (1.2 MB) versions are unchanged. Gameplay is unchanged.
 
 ## Scores
 
