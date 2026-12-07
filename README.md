@@ -2,7 +2,7 @@
 
 A 3D kiosk game and explainer from [Mitchell Technical College](https://www.mitchelltech.edu/programs/geospatial-technologies/). Pilot a drone along a power line, find problems with thermal vision, and see how MTC students use drones, GIS, and on-campus AI.
 
-This is **Grid Patrol v4 (round 11)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
+This is **Grid Patrol v4 (round 12a)**, packaged as a single static page so it can run on GitHub Pages at a subpath such as `https://drussell50.github.io/grid-patrol/`.
 
 ## Play
 
@@ -118,6 +118,11 @@ A campus overview at the start of both missions.
 - **Server checks** (`api/lb.js`, Vercel function): signed single-use run tokens, plausible maximums from each mission's score formula and the run time, and rate limits keyed by a hashed IP that expires within minutes.
 - **Works offline.** If the online board is unavailable (or on the kiosk), the game keeps a board on the device. The service worker never caches `/api/`.
 - **Pitch line** next to the QR codes on both end screens and as a loader card: "Liked flying over campus? That 3D campus was made from drone mapping. Learn to fly, map and build 3D models like this in Drone Aviation & Geospatial Technologies."
+
+
+## Round M12a
+- **Faster drawing, same look.** At load the game merges the parts of its procedural models that never move on their own (substation, special poles, wind turbine towers, rotors and beacons, the pole-line hardware, the data center and the drone body) into one piece per material. On an emulated iPhone 390x844 at LOW quality, draw calls at the pad dropped from about 675 to about 315; on a tablet at HIGH, from about 775 to about 230. Gameplay, targets, hit areas, timers and controls are unchanged. Add `?nom12` to the URL to turn it off for comparison.
+- **Asset register.** `ASSETS.md` lists every model, texture and library with its source and license.
 
 ## Scores
 
