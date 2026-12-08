@@ -151,6 +151,12 @@ A campus overview at the start of both missions.
   - leaves the paused time out of the run's time: the usual minimum-time check `age >= need` becomes `age >= need + pz/1000` (422 `too-quick`).
   The GitHub Pages copy has no API of its own; its client posts to the same Vercel `/api/lb`, so one server deploy covers both sites.
 
+## Round M17 (overnight audit fixes)
+- **No more double download on iPhone/iPad.** The loader's `<link rel=preload>` for the game file was not reused by WebKit's `fetch()`, so Safari downloaded the 1.28 MB (gzipped) game file twice on a first visit. The preload is gone; the fetch already starts at the same moment.
+- **Starts with storage blocked.** With "block all cookies" (or a managed device that disables storage), reading saved settings threw and the game stopped at the loader with a misleading "needs WebGL2" message. A small in-memory stand-in is used instead (settings just don't persist). `?nom17` turns the M17 client fixes off.
+- **No drone hum in a background tab.** Audio is suspended while the page is hidden and resumed when it is visible again.
+- **Leaderboard API** (`api/lb.js`): mission names are looked up as own properties only (`__proto__`, `constructor` and similar are rejected with 400 instead of being accepted or causing a 503), and an oversized streamed body gets a clean 400. Validation is only stricter; scoring rules, pause rules and rate limits are unchanged.
+
 ## Scores
 
 Scores go to the shared Top Pilots board (initials only) when it is online, and are always kept in this browser too. Offline or on the kiosk, the board shows this device's scores.
