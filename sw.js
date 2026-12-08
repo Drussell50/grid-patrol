@@ -1,5 +1,5 @@
-/* Grid Patrol service worker, build m12-9e12762407. Network-first for the page (new rounds always show), cache-first for build files and campus GLBs; old build caches are deleted on activate. ?nosw on the page unregisters it. /api/ (leaderboard) is never cached. */
-const V='gp-m12-9e12762407',PRE=['./','./game.614a0b9b31.html','./gp8lib.436f9afd.js','./basis-8a04c3ad/basis_transcoder.js','./basis-8a04c3ad/basis_transcoder.wasm','./apple-touch-icon.png','./ai.3a998da6.jpg','./core.339f1661.js'];
+/* Grid Patrol service worker, build m12-1c6e7520dc. Network-first for the page (new rounds always show), cache-first for build files and campus GLBs; old build caches are deleted on activate. ?nosw on the page unregisters it. /api/ (leaderboard) is never cached. */
+const V='gp-m12-1c6e7520dc',PRE=['./','./game.6b12cdc9ff.html','./gp8lib.436f9afd.js','./basis-8a04c3ad/basis_transcoder.js','./basis-8a04c3ad/basis_transcoder.wasm','./apple-touch-icon.png','./ai.3a998da6.jpg','./core.ea3ac66c.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(PRE)).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('gp-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin||u.pathname.endsWith('/sw.js')||u.pathname.indexOf('/api/')>=0)return;

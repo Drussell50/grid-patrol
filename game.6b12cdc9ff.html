@@ -2739,6 +2739,9 @@ css.textContent=
 '#gp22r li b{color:#fff}#gp22r li p{margin:2px 0 0;color:#cbd5e1;font-weight:600;font-size:13px}#gp22r .none{color:#cbd5e1;list-style:none;margin-left:-20px}'+
 '#gp22r .bt{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:10px 16px 12px;border-top:1px solid #24365a}#gp22r .bt span{margin-right:auto;font-size:12px;color:#94a3b8}'+
 '#gp22r button{min-height:44px;padding:0 16px;border-radius:12px;font:900 15px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}#gp22r #gp22go{border:2px solid #86efac;background:#22c55e;color:#06210f}#gp22r #gp22sk{border:2px solid #64748b;background:#1e3a4c;color:#e2e8f0}'+
+'@keyframes gp25pulse{0%{transform:translateX(-50%) scale(.92)}30%{transform:translateX(-50%) scale(1.05)}60%{transform:translateX(-50%) scale(1)}100%{transform:translateX(-50%) scale(1)}}'+
+'@media (pointer:fine) and (min-width:1024px) and (min-height:600px){#gp22h{top:calc(132px + var(--sat,0px));padding:14px 30px;border-radius:22px;border-width:3px;font-size:24px;line-height:1.2;background:rgba(11,24,40,.95);box-shadow:0 10px 30px rgba(0,0,0,.55);max-width:min(760px,80vw)}#gp22h.gp25p{animation:gp25pulse 1.1s ease-out 2}}'+
+'@media (prefers-reduced-motion:reduce){#gp22h.gp25p{animation:none}}'+
 '@media (max-height:430px){#gp22t{top:24%;font-size:12px;padding:6px 10px}#gp22t b{font-size:13px}#gp22t p{font-size:12px}#gp22r h2{font-size:17px;padding:8px 14px 4px}#gp22r li{margin-bottom:5px}#gp22r .bt{padding:6px 14px 8px}}';
 (document.head||document.documentElement).appendChild(css);
 function gp(){return document.getElementById('gp')}
@@ -2751,12 +2754,24 @@ P.rgbOnly=function(t){return P.on&&!!t&&!t.thermal&&!t.bonus};
    skip(t,zs,pos) is the core target picker's view filter: true = this target cannot be scanned in the current view. For a blocked
    inspection within reach it remembers the target, so a scan attempt in thermal shows the switch-view hint and counts nothing. */
 P.rgbBonus=function(t){return P.on&&!!t&&(t.bonus===true||t.bonus==='lidar')};
-P.blk=null;
-P.skip=function(t,zs,pos){if(!P.on||!t||zs<=.4)return false;if(P.rgbOnly(t))return true;
- if(P.rgbBonus(t)&&!t.done){var d=t.pos&&pos?t.pos.distanceTo(pos):1e9;if(d<95){var b=P.blk;if(!b||b.t===t||d<b.d||performance.now()-b.at>600)P.blk={t:t,d:d,at:performance.now()}}return true}return false};
-P.attempts=0;var attUntil=0,attTxt='';
-P.attempt=function(ok){var s=st(),b=P.blk,now=performance.now();if(ok||!s||s.mode!=='play'||!s.thermal||!b||now-b.at>700||b.d>(P.reach||42)*1.25)return;
- P.attempts++;attTxt=b.t.bonus==='lidar'?'📡 Switch to normal view for this lidar mapping!':'🌬️ Switch to normal view for this wind turbine inspection!';attUntil=now+3800;L('attempt '+(b.t.bonus==='lidar'?'lidar':'blade')+' in thermal');showHint(true,false,attTxt)};
+P.blk=null;P.blkTh=null; /* nearest wrong-view target of the last picker pass: blk = needs NORMAL, blkTh = needs THERMAL */
+var ncyc=0;P.pickCycle=function(){ncyc++};
+function near(k,t,d,now){var b=P[k];if(!b||b.c!==ncyc||d<b.d)P[k]={t:t,d:d,at:now,c:ncyc}}
+P.skip=function(t,zs,pos){if(!P.on||!t||t.done)return false;var d=t.pos&&pos?t.pos.distanceTo(pos):1e9,now=performance.now();
+ if(t.thermal&&zs<.6){if(d<95)near('blkTh',t,d,now);return false} /* the core's own thermal rule still skips it; only remembered */
+ if(zs<=.4)return false;
+ if(P.rgbOnly(t)){if(d<95)near('blk',t,d,now);return true}
+ if(P.rgbBonus(t)){if(d<95)near('blk',t,d,now);return true}return false};
+P.attempts=0;var attUntil=0,attTxt='',attTo=0;
+function faultName(t){var k=(t.type||'')+' '+(t.label||'')+' '+(t.id||'');if(/cross/i.test(k))return 'the broken crossarm';if(/tree/i.test(k))return 'the tree on the line';if(/storm/i.test(k))return 'the storm damage';if(/transformer/i.test(k))return 'this hot transformer';if(t.thermal)return 'this hot spot';return 'this fault'}
+P.attempt=function(ok,reach,dr){var s=st(),now=performance.now();if(ok||!s||s.mode!=='play')return;
+ var th=s.thermal?1:0,b=th?P.blk:P.blkTh;if(!b)return;var bd=b.d;
+ if(dr&&b.t.pos)bd=b.t.pos.distanceTo(dr);
+ if(now-b.at>1500||bd>(P.reach||42)*1.25)return;
+ P.attempts++;
+ if(th){var t=b.t;attTxt=t.bonus==='lidar'?'📡 Switch to normal view for this lidar mapping!':t.bonus===true?'🌬️ Switch to normal view for this wind turbine inspection!':'👁 Switch to normal view for '+faultName(t)+'!';attTo=0}
+ else{attTxt='🔥 Switch to thermal view for '+faultName(b.t)+'!';attTo=1}
+ attUntil=now+3800;L('attempt '+(th?'needs-normal':'needs-thermal')+' '+(b.t.type||b.t.id));showHint(true,attTo===1,attTxt);var h=document.getElementById('gp22h');if(h){h.classList.remove('gp25p');void h.offsetWidth;h.classList.add('gp25p')}};
 P.reset=function(){P.finds=[];P.viewMs=0;P.view=-1;showHint(false);var t=document.getElementById('gp22t');if(t)t.classList.remove('on');closeRecap('reset')};
 var tt=0;
 P.find=function(w,title,learn,th){if(P.rgbBonus(w))th=false;var t0=Math.round(performance.now());var f={t:t0,id:w&&w.id,type:w&&w.type,bonus:!!(w&&w.bonus),what:(w&&w.label)||'',title:String(title||''),learn:String(learn||''),view:th?'thermal':'rgb'};P.finds.push(f);L('find '+f.type+' '+f.view);
@@ -2772,8 +2787,8 @@ P.left=function(){return (P.ze||[]).filter(function(t){return !t.done})};
 var last=performance.now();
 setInterval(function(){var now=performance.now(),dt=now-last;last=now;var s=st();
  if(!s||s.mode!=='play'||!P.ze){P.view=-1;P.viewMs=0;showHint(false);return}
- var v=s.thermal?1:0;if(v!==P.view){P.view=v;P.viewMs=0;attUntil=0;showHint(false)}
- if(attUntil){if(performance.now()<attUntil&&v===1){if(!P.hint)showHint(true,false,attTxt);if(!s.paused&&!document.hidden)P.viewMs+=Math.min(dt,1000);return}attUntil=0;showHint(false)}
+ var v=s.thermal?1:0;if(v!==P.view){P.view=v;P.viewMs=0;attUntil=0;showHint(false);P.blk=null;P.blkTh=null}
+ if(attUntil){if(performance.now()<attUntil&&v!==attTo){if(!P.hint)showHint(true,attTo===1,attTxt);if(!s.paused&&!document.hidden)P.viewMs+=Math.min(dt,1000);return}attUntil=0;showHint(false)}
  if(!s.paused&&!document.hidden)P.viewMs+=Math.min(dt,1000);
  var left=P.left(),other=left.length>0&&left.every(function(t){return (t.thermal?1:0)!==v});
  showHint(other&&P.viewMs>=P.HINT_MS,v===0)},250);
@@ -3052,6 +3067,6 @@ open:function(done){if(GP16.on){done();return}if(GP16.busy){GP16.busy.then(done,
  }).catch(function(e){GP16.busy=null;btns.forEach(function(b){b.removeAttribute('aria-busy')});console.warn('GP16',e);throw e});
  GP16.busy.then(done,function(){});}};
 </script>
-<script src="core.339f1661.js"></script>
+<script src="core.ea3ac66c.js"></script>
 </body>
 </html>
