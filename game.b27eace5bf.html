@@ -1715,54 +1715,63 @@ var lib,loader;
 function prep(g,lvl){var tris=0;g.traverse(function(m){if(!m.isMesh)return;var om=m.material,mat=new T.MeshBasicMaterial({map:om.map,color:new T.Color(.93,.93,.9),fog:!0});om.dispose();m.material=mat;m.castShadow=m.receiveShadow=!1;m.frustumCulled=!0;
   var ix=m.geometry.index;tris+=(ix?ix.count:m.geometry.attributes.position.count)/3});
  g.updateMatrixWorld(!0);g.userData.tris=tris;g.userData.lvl=lvl;return g}
-var N={"campus_lod0_ktx2_etc1s.glb": "campus_lod0_ktx2_etc1s.4c90fa28.glb", "campus_lod1_ktx2_etc1s.glb": "campus_lod1_ktx2_etc1s.d8cd16a3.glb", "campus_lod2_ktx2_etc1s.glb": "campus_lod2_ktx2_etc1s.2e841e4a.glb", "campus_lod0_ktx2_hd.glb": "campus_lod0_ktx2_hd.73710c29.glb", "gp8lib.js": "gp8lib.436f9afd.js", "basis/": "basis-8a04c3ad/"},SZ={"campus_lod0_ktx2_etc1s.glb": 8706600, "campus_lod1_ktx2_etc1s.glb": 2375568, "campus_lod2_ktx2_etc1s.glb": 1204008, "campus_lod0_ktx2_hd.glb": 23923780, "gp8lib.js": 135030},PG={got:{},tot:SZ['campus_lod2_ktx2_etc1s.glb']+SZ['campus_lod0_ktx2_etc1s.glb'],el:null};
+var N={"campus_lod0_ktx2_etc1s.glb": "campus_lod0_ktx2_etc1s.4c90fa28.glb", "campus_lod1_ktx2_etc1s.glb": "campus_lod1_ktx2_etc1s.d8cd16a3.glb", "campus_lod2_ktx2_etc1s.glb": "campus_lod2_ktx2_etc1s.2e841e4a.glb", "campus_lod0_ktx2_hd.glb": "campus_lod0_ktx2_hd.73710c29.glb", "gp8lib.js": "gp8lib.436f9afd.js", "basis/": "basis-8a04c3ad/"},SZ={"campus_lod0_ktx2_etc1s.glb": 8706600, "campus_lod1_ktx2_etc1s.glb": 2375568, "campus_lod2_ktx2_etc1s.glb": 1204008, "campus_lod0_ktx2_hd.glb": 23923780, "gp8lib.js": 135030},PG={got:{},tot:SZ['campus_lod2_ktx2_etc1s.glb']+SZ['campus_lod1_ktx2_etc1s.glb']+SZ['campus_lod0_ktx2_etc1s.glb'],el:null};
 function pill(){if(!PG.el){PG.el=document.createElement('div');PG.el.id='gpCampus';document.body.appendChild(PG.el)}var g=0;for(var k in PG.got)g+=PG.got[k];var p=Math.min(100,Math.floor(g/PG.tot*100));GP8.pct=p;
  PG.el.textContent=p<100?'Loading campus… '+p+'%':'Campus ready';if(p>=100)setTimeout(function(){PG.el.classList.add('done')},1200);PG.el.style.visibility=(!CTX||CTX.md()==='attract')?'visible':'hidden'}
-function get(url,lvl){var t=performance.now();return new Promise(function(res,rej){loader.load(N[url]||url,function(gl){var g=prep(gl.scene,lvl);GP8.loaded[url]={ms:Math.round(performance.now()-t),tris:g.userData.tris,at:Math.round(performance.now())};L('loaded '+url+' '+GP8.loaded[url].ms+'ms');res(g)},function(e){if(lvl!==1&&!/uastc/.test(url)){PG.got[url]=e.loaded;pill()}},rej)})}
+function get(url,lvl){var t=performance.now();return new Promise(function(res,rej){loader.load(N[url]||url,function(gl){var g=prep(gl.scene,lvl);GP8.loaded[url]={ms:Math.round(performance.now()-t),tris:g.userData.tris,at:Math.round(performance.now())};L('loaded '+url+' '+GP8.loaded[url].ms+'ms');res(g)},function(e){if(!/ktx2_hd/.test(url)){PG.got[url]=e.loaded;pill()}},rej)})}
 /* split each campus mesh into NXxNZ tiles (shared vertex buffers, one index buffer per tile) so frustum culling and per-tile LOD work */
 var NX=4,NZ=4,bbx=F.bbox,tiles=[];for(var ti=0;ti<NX*NZ;ti++)tiles.push({l:[null,null],c:[0,0,0],r:0,b:null,lv:-1});
 function tidx(x,z){var i=Math.floor((x-bbx[0])/(bbx[2]-bbx[0])*NX),j=Math.floor((z-bbx[1])/(bbx[3]-bbx[1])*NZ);return Math.max(0,Math.min(NZ-1,j))*NX+Math.max(0,Math.min(NX-1,i))}
-function split(g,lvl){var out=[];var meshes=[];g.traverse(function(m){m.isMesh&&meshes.push(m)});
- meshes.forEach(function(m){m.updateWorldMatrix(!0,!1);var M=m.matrixWorld.clone(),Mr=M;/* glTF scene is not parented yet: matrixWorld = mesh -> campus-local (root space) */
-  var e=Mr.elements,geo=m.geometry,P=geo.attributes.position,I=geo.index.array,n=I.length/3,bins=[],cnt=new Uint32Array(NX*NZ),tri=new Uint16Array(n);
-  var px=new Float32Array(P.count),pz=new Float32Array(P.count);for(var v=0;v<P.count;v++){var x=P.getX(v),y=P.getY(v),z=P.getZ(v);px[v]=e[0]*x+e[4]*y+e[8]*z+e[12];pz[v]=e[2]*x+e[6]*y+e[10]*z+e[14]}
-  for(var t=0;t<n;t++){var a=I[t*3],b=I[t*3+1],c=I[t*3+2],k=tidx((px[a]+px[b]+px[c])/3+F.ox,(pz[a]+pz[b]+pz[c])/3+F.oz);tri[t]=k;cnt[k]++}
-  for(var k=0;k<NX*NZ;k++){if(!cnt[k])continue;var ix=new Uint32Array(cnt[k]*3),o=0,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
-   for(var t2=0;t2<n;t2++){if(tri[t2]!==k)continue;for(var q=0;q<3;q++){var vi=I[t2*3+q];ix[o++]=vi;var X=P.getX(vi),Y=P.getY(vi),Z=P.getZ(vi);if(X<mn[0])mn[0]=X;if(Y<mn[1])mn[1]=Y;if(Z<mn[2])mn[2]=Z;if(X>mx[0])mx[0]=X;if(Y>mx[1])mx[1]=Y;if(Z>mx[2])mx[2]=Z}}
-   var gt=new T.BufferGeometry();for(var nm in geo.attributes)gt.setAttribute(nm,geo.attributes[nm]);gt.setIndex(new T.BufferAttribute(ix,1));
-   gt.boundingBox=new T.Box3(new T.Vector3(mn[0],mn[1],mn[2]),new T.Vector3(mx[0],mx[1],mx[2]));gt.boundingSphere=gt.boundingBox.getBoundingSphere(new T.Sphere());
-   var mt=new T.Mesh(gt,m.material);mt.matrixAutoUpdate=!1;mt.matrix.copy(Mr);mt.frustumCulled=!0;mt.userData.tile=k;mt.userData.tris=cnt[k];
-   var wb=gt.boundingBox.clone().applyMatrix4(M).translate(new T.Vector3(F.ox,F.oy,F.oz));mt.userData.wb=wb;out.push(mt)}
-  geo.index=null});
- return out}
+function yieldMain(){return new Promise(function(r){setTimeout(r,0)})}
+function splitMesh(m){m.updateWorldMatrix(!0,!1);var M=m.matrixWorld.clone(),e=M.elements,geo=m.geometry,P=geo.attributes.position,I=geo.index.array,n=I.length/3,pc=P.count;
+ var cnt=new Uint32Array(NX*NZ),tri=new Uint16Array(n),lx=new Float32Array(pc),ly=new Float32Array(pc),lz=new Float32Array(pc),px=new Float32Array(pc),pz=new Float32Array(pc);
+ for(var v=0;v<pc;v++){var x=P.getX(v),y=P.getY(v),z=P.getZ(v);lx[v]=x;ly[v]=y;lz[v]=z;px[v]=e[0]*x+e[4]*y+e[8]*z+e[12];pz[v]=e[2]*x+e[6]*y+e[10]*z+e[14]}
+ for(var ti=0;ti<n;ti++){var a=I[ti*3],b=I[ti*3+1],c=I[ti*3+2],k=tidx((px[a]+px[b]+px[c])/3+F.ox,(pz[a]+pz[b]+pz[c])/3+F.oz);tri[ti]=k;cnt[k]++}
+ var ix=[],oo=new Uint32Array(NX*NZ),mn=[],mx=[];
+ for(var k0=0;k0<NX*NZ;k0++){if(!cnt[k0])continue;ix[k0]=new Uint32Array(cnt[k0]*3);mn[k0]=[1e9,1e9,1e9];mx[k0]=[-1e9,-1e9,-1e9]}
+ for(var t2=0;t2<n;t2++){var k2=tri[t2];if(!ix[k2])continue;var row=ix[k2],o=oo[k2],mnn=mn[k2],mxx=mx[k2],base=t2*3;
+  for(var q=0;q<3;q++){var vi=I[base+q];row[o++]=vi;var X=lx[vi],Y=ly[vi],Z=lz[vi];if(X<mnn[0])mnn[0]=X;if(Y<mnn[1])mnn[1]=Y;if(Z<mnn[2])mnn[2]=Z;if(X>mxx[0])mxx[0]=X;if(Y>mxx[1])mxx[1]=Y;if(Z>mxx[2])mxx[2]=Z}
+  oo[k2]=o}
+ var out=[];
+ for(var k3=0;k3<NX*NZ;k3++){if(!ix[k3])continue;var gt=new T.BufferGeometry();for(var nm in geo.attributes)gt.setAttribute(nm,geo.attributes[nm]);gt.setIndex(new T.BufferAttribute(ix[k3],1));
+  gt.boundingBox=new T.Box3(new T.Vector3(mn[k3][0],mn[k3][1],mn[k3][2]),new T.Vector3(mx[k3][0],mx[k3][1],mx[k3][2]));gt.boundingSphere=gt.boundingBox.getBoundingSphere(new T.Sphere());
+  var mt=new T.Mesh(gt,m.material);mt.matrixAutoUpdate=!1;mt.matrix.copy(M);mt.frustumCulled=!0;mt.userData.tile=k3;mt.userData.tris=cnt[k3];
+  var wb=gt.boundingBox.clone().applyMatrix4(M).translate(new T.Vector3(F.ox,F.oy,F.oz));mt.userData.wb=wb;out.push(mt)}
+ geo.index=null;return out}
+async function split(g,lvl){var tS=performance.now(),out=[],meshes=[];g.traverse(function(m){m.isMesh&&meshes.push(m)});
+ for(var mi=0;mi<meshes.length;mi++){var part=splitMesh(meshes[mi]);for(var j=0;j<part.length;j++)out.push(part[j]);await yieldMain()}
+ var ms=Math.round(performance.now()-tS);GP8.splitMs=(GP8.splitMs||0)+ms;L('split lvl'+lvl+' '+ms+'ms '+out.length+' tiles');return out}
 function setTiles(lvl,list){list.forEach(function(mt){var tl=tiles[mt.userData.tile];(tl.l[lvl]=tl.l[lvl]||[]).push(mt);tl.b=tl.b?tl.b.union(mt.userData.wb):mt.userData.wb.clone();mt.visible=!1;root.add(mt)})}
-function put(i,g){if(i===2){levels[2]=g;g.visible=!1;root.add(g)}else{var list=split(g,i);
+async function put(i,g){if(i===2){levels[2]=g;g.visible=!1;root.add(g)}else{var list=await split(g,i);
   if(levels[i]){tiles.forEach(function(tl){(tl.l[i]||[]).forEach(function(mt){root.remove(mt);mt.geometry.dispose()})});var oldm=levels[i];oldm.forEach(function(m){m.map&&m.map.dispose();m.dispose()});tiles.forEach(function(tl){tl.l[i]=null})}
   var mats=[];list.forEach(function(mt){mats.indexOf(mt.material)<0&&mats.push(mt.material)});levels[i]=mats;setTiles(i,list);tiles.forEach(function(tl){tl.lv=-2})}
  GP8.ready=1;GP8.lod=-2;GP8.pick&&GP8.pick()}
-async function load(){try{
+async function load(){var ktx=null;try{
  pill();L('lib');await script(N['gp8lib.js']||'gp8lib.js');lib=window.GP8mkLib(T);
- var ktx=new lib.KTX2Loader().setTranscoderPath(N['basis/']||'basis/');ktx.detectSupport(CTX.r);
+ ktx=new lib.KTX2Loader().setTranscoderPath(N['basis/']||'basis/');ktx.detectSupport(CTX.r);
  loader=new lib.GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(lib.MeshoptDecoder);GP8.ktxCfg=ktx.workerConfig;
- put(2,await get('campus_lod2_ktx2_etc1s.glb',2));
- put(0,await get('campus_lod0_ktx2_etc1s.glb',0));
- put(1,await get('campus_lod1_ktx2_etc1s.glb',1));
+ await put(2,await get('campus_lod2_ktx2_etc1s.glb',2));
+ await put(1,await get('campus_lod1_ktx2_etc1s.glb',1));
+ await put(0,await get('campus_lod0_ktx2_etc1s.glb',0));
  var cn=navigator.connection||{},l0=GP8.loaded['campus_lod0_ktx2_etc1s.glb'],mbps=l0&&l0.ms?SZ['campus_lod0_ktx2_etc1s.glb']*8/1e3/l0.ms:99;GP8.mbps=Math.round(mbps*10)/10;
  /* sharper campus only when the measured LOD0 download was >= 5 Mbit/s (navigator.connection.downlink is an early, often-low estimate) */
  var slow=!!cn.saveData||(cn.effectiveType&&cn.effectiveType!=='4g')||mbps<5;GP8.slow=slow;
  if((GP8.dev==='tablet'||GP8.dev==='desktop')&&!slow&&!Q.has('nouastc')){L('uastc');var gu=await get('campus_lod0_ktx2_hd.glb',0);
   /* swap the sharper textures in only on the attract/end screens, never mid-mission (big texture upload = one long frame) */
-  while(CTX.md&&['attract','end','tourend'].indexOf(CTX.md())<0)await new Promise(function(r){setTimeout(r,400)});L('uastc swap '+(CTX.md&&CTX.md()));put(0,gu);GP8.uastc=1}
- L('done')}catch(e){GP8.err=String(e&&e.message||e);L('ERR '+GP8.err);console.warn('GP8 campus load failed',e)}}
+  while(CTX.md&&['attract','end','tourend'].indexOf(CTX.md())<0)await new Promise(function(r){setTimeout(r,400)});L('uastc swap '+(CTX.md&&CTX.md()));await put(0,gu);GP8.uastc=1}
+ L('done')}catch(e){GP8.err=String(e&&e.message||e);L('ERR '+GP8.err);console.warn('GP8 campus load failed',e)}finally{try{ktx&&ktx.dispose&&ktx.dispose()}catch(e){}}}
 /* per-frame: pick the level by camera distance to the campus footprint */
 var bb=F.bbox,cx=0,cy=0,cz=0;
 GP8.dist=function(){var dx=Math.max(bb[0]-cx,0,cx-bb[2]),dz=Math.max(bb[1]-cz,0,cz-bb[3]);return Math.hypot(dx,dz,Math.max(0,cy-40)*.5)};
 var R0={phone:170,tablet:320,desktop:320};GP8.r0=R0[GP8.dev]||170;
 function td(tl){var b=tl.b;if(!b)return 1e9;var dx=Math.max(b.min.x-cx,0,cx-b.max.x),dz=Math.max(b.min.z-cz,0,cz-b.max.z),dy=Math.max(b.min.y-cy,0,cy-b.max.y);return Math.hypot(dx,dy,dz)}
-GP8.pick=function(){if(!root)return;var d=GP8.dist(),far=d>1100||(!levels[0]&&!levels[1]);var used=[0,0,0];
- if(levels[2])levels[2].visible=far;if(far){used[2]=1}
- tiles.forEach(function(tl){var want=-1;if(!far){var dd=td(tl);want=dd<GP8.r0&&tl.l[0]?0:tl.l[1]?1:tl.l[0]?0:-1}
-  if(want!==tl.lv){for(var i=0;i<2;i++)(tl.l[i]||[]).forEach(function(mt){mt.visible=i===want});tl.lv=want}if(want>=0)used[want]=1});
+GP8.pick=function(){if(!root)return;var d=GP8.dist(),far=d>1100||(!levels[0]&&!levels[1]);
+ if(!GP8._u)GP8._u=[0,0,0];var used=GP8._u;used[0]=used[1]=used[2]=0;
+ if(levels[2])levels[2].visible=far;if(far)used[2]=1;
+ for(var ti2=0;ti2<tiles.length;ti2++){var tl=tiles[ti2],want=-1;
+  if(!far){var dd=td(tl);want=dd<GP8.r0&&tl.l[0]?0:tl.l[1]?1:tl.l[0]?0:-1}
+  if(want!==tl.lv){for(var i2=0;i2<2;i2++){var arr=tl.l[i2];if(!arr)continue;for(var j2=0;j2<arr.length;j2++)arr[j2].visible=i2===want}tl.lv=want}
+  if(want>=0)used[want]=1}
  GP8.lod=used[0]?0:used[1]?1:used[2]?2:-1;GP8.used=used};
 var lastM='';GP8.tick=function(cam,t){if(!root)return;var m=CTX&&CTX.md?CTX.md():'';if(m!==lastM){GP8.mode(m);lastM=m;PG.el&&(PG.el.style.visibility=m==='attract'?'visible':'hidden')}cx=cam.position.x;cy=cam.position.y;cz=cam.position.z;GP8.pick();padG&&(padG.children[2].material.emissiveIntensity=1.5+1.2*Math.sin(t*4))};
 /* countdown liftoff from the pad; play always starts from the normal start point */
