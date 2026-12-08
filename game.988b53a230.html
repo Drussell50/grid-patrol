@@ -22,7 +22,7 @@ if(qs.get('mobile')==='0')G.mobile=false;else if(qs.get('mobile')==='1')G.mobile
 G.pr=function(){var d=window.devicePixelRatio||1,cap=Math.sqrt(G.budget/Math.max(1,innerWidth*innerHeight));return Math.max(.75,Math.min(d,G.steps[G.step],cap))};
 G.tick=function(hist,apply){
  if(document.hidden)return;if(G.cool>0){G.cool--;return}
- if(hist.length<3)return;var h=hist.slice(-3),avg=(h[0]+h[1]+h[2])/3;
+ var nH=hist.length;if(nH<3)return;var avg=(hist[nH-3]+hist[nH-2]+hist[nH-1])/3;
  if(avg<45&&G.step<G.steps.length-1){G.step++;G.cool=5;hist.length=0;console.log('GPM dpr step ->',G.steps[G.step]);apply()}
 };
 G.vw=function(){return (visualViewport&&G.mobile)?visualViewport.width:innerWidth};
@@ -2724,6 +2724,6 @@ open:function(done){if(GP16.on){done();return}if(GP16.busy){GP16.busy.then(done,
  }).catch(function(e){GP16.busy=null;btns.forEach(function(b){b.removeAttribute('aria-busy')});console.warn('GP16',e);throw e});
  GP16.busy.then(done,function(){});}};
 </script>
-<script src="core.14cefbbe.js"></script>
+<script src="core.fd3afb35.js"></script>
 </body>
 </html>
