@@ -31,7 +31,7 @@ function pauseOf(m,d){
  const maxPc=m==='pl'?int(d.f):(int(d.n)===7?6:int(d.n));
  if(maxPc==null||pc<0||pc>maxPc||pz<0||pz>pc*PAUSE_CAP_MS)return 'pause';
  return {ms:pz}}
-const LIM={start:[40,600],submit:[8,600],read:[120,60],junk:[60,60]};
+const LIM={start:[200,600],submit:[60,600],read:[120,60],junk:[60,60]};
 /* plausible maximums, from the game's own score formulas:
    power line: 100 per find (6 targets + 6 bonus flags), AI scan bonus 150 (once), safe dig 200 (once), reach the data center 250 + 10 per second left; 120 s timer.
      fastest possible reach: 1115 m at the drone's 30.3 m/s top speed = 37 s; cap used 45 m/s -> at most 95 s left.
