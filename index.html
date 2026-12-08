@@ -59,25 +59,29 @@ html,body{margin:0;background:#0b1739;height:100%;overflow:hidden;-webkit-text-s
  <div class="err"><div>Hmm, the game didn't load. Check your connection and try again.</div><button type="button" id="gpLdR">Retry</button></div>
 </div>
 <script>(function(){var d=document,L=d.getElementById('gpLd'),B=d.getElementById('gpLdB'),S=d.getElementById('gpLdS'),C=[].slice.call(d.querySelectorAll('#gpLdC .card')),D=[].slice.call(d.querySelectorAll('#gpLdD i')),ci=0,rdy=0,done=0,Q=new URLSearchParams(location.search);
-var G=window.GPLD={t0:performance.now(),m:{},err:null,build:'fe89cfd6e6'};function mk(k){G.m[k]=Math.round(performance.now())}
+var G=window.GPLD={t0:performance.now(),m:{},err:null,build:'a20ae71dac'};function mk(k){G.m[k]=Math.round(performance.now())}
 function card(n){C[ci].classList.remove('on');D[ci].classList.remove('on');ci=(n+C.length)%C.length;C[ci].classList.add('on');D[ci].classList.add('on')}
 var iv;function tick(){clearInterval(iv);iv=setInterval(function(){if(rdy)fin();else card(ci+1)},3000)}tick();
-L.addEventListener('pointerdown',function(e){if(e.target.id==='gpLdR')return;e.preventDefault();if(rdy)fin();else{card(ci+1);tick()}});
+L.addEventListener('pointerdown',function(e){if(e.target.id==='gpLdR')return;e.preventDefault();e.stopPropagation();if(rdy)fin();else{card(ci+1);tick()}});
 function pr(p,t){p=Math.max(0,Math.min(100,Math.floor(p)));B.style.width=p+'%';S.textContent=t+' '+p+'%'}
 function fail(m){if(done)return;G.err=String(m);mk('fail');L.classList.add('bad');clearInterval(iv)}
 d.getElementById('gpLdR').onclick=function(){location.reload()};
-function fin(){if(done)return;done=1;clearInterval(iv);mk('fade');L.classList.add('out');setTimeout(function(){L.remove()},600)}
+function fin(){if(done)return;done=1;clearInterval(iv);mk('fade');L.classList.add('out');
+ /* M18 (PR3): .out sets pointer-events:none, so the rest of the same tap (and a retargeted click) used to land on TAP TO FLY and skip the title card. Swallow it, then remove the overlay. */
+ L.style.pointerEvents='auto';function swallow(e){e.stopPropagation();if(e.cancelable)e.preventDefault()}
+ ['pointerdown','pointerup','click','touchstart','touchend'].forEach(function(t){L.addEventListener(t,swallow,true)});
+ setTimeout(function(){L.remove()},600)}
 function inject(txt){var doc=new DOMParser().parseFromString(txt,'text/html');[].slice.call(doc.head.children).forEach(function(n){if(!/^(SCRIPT|TITLE|META|LINK)$/.test(n.tagName))d.head.appendChild(d.importNode(n,!0))});
  var sc=[].slice.call(doc.querySelectorAll('script'));sc.forEach(function(s){s.parentNode.removeChild(s)});
  var f=d.createDocumentFragment();[].slice.call(doc.body.childNodes).forEach(function(n){f.appendChild(d.importNode(n,!0))});d.body.insertBefore(f,L);
  sc.forEach(function(s){var n=d.createElement('script');for(var i=0;i<s.attributes.length;i++)n.setAttribute(s.attributes[i].name,s.attributes[i].value);n.text=s.text;d.body.appendChild(n)})}
-async function go(){try{mk('start');var r=await fetch('game.fe89cfd6e6.html',{credentials:'same-origin'});if(!r.ok)throw new Error('HTTP '+r.status);var rd=r.body&&r.body.getReader?r.body.getReader():null,parts=[],got=0,T=2715713;
+async function go(){try{mk('start');var r=await fetch('game.a20ae71dac.html',{credentials:'same-origin'});if(!r.ok)throw new Error('HTTP '+r.status);var rd=r.body&&r.body.getReader?r.body.getReader():null,parts=[],got=0,T=2722963;
  if(rd){for(;;){var x=await rd.read();if(x.done)break;parts.push(x.value);got+=x.value.length;pr(got/T*85,'Loading game…')}}else{parts.push(new Uint8Array(await r.arrayBuffer()))}
  var u=new Uint8Array(parts.reduce(function(a,b){return a+b.length},0)),o=0;parts.forEach(function(p){u.set(p,o);o+=p.length});mk('payload');pr(85,'Warming up graphics…');
  await new Promise(function(r2){setTimeout(r2,30)});inject(new TextDecoder().decode(u));mk('injected');
  var t=performance.now(),fr=0;await new Promise(function(res,rej){(function w(){if(d.getElementById('gpFail'))return rej(new Error('graphics init failed'));if(performance.now()-t>90000)return rej(new Error('timeout'));
   var a=d.getElementById('att');if(window.GP&&GP.info){if(!G.m.gp)mk('gp');if(a&&a.classList.contains('on')){fr++;if(fr>=3)return res()}pr(92+fr*2,'Warming up graphics…')}else if(!G.m.gp)pr(Math.min(91,85+(performance.now()-t)/400),'Warming up graphics…');requestAnimationFrame(w)})()});
- mk('ready');rdy=1;pr(100,'Ready!');S.textContent='Ready! Tap to fly';sw()}catch(e){console.error('GP loader',e);fail(e&&e.message||e)}}
+ mk('ready');rdy=1;pr(100,'Ready!');S.textContent='Ready!';sw()}catch(e){console.error('GP loader',e);fail(e&&e.message||e)}}
 function sw(){if(!('serviceWorker'in navigator))return;if(Q.has('nosw')){navigator.serviceWorker.getRegistrations().then(function(a){return Promise.all(a.map(function(x){return x.unregister()}))}).then(function(){return window.caches&&caches.keys()}).then(function(k){(k||[]).forEach(function(n){/^gp-/.test(n)&&caches.delete(n)});mk('nosw')});return}
  navigator.serviceWorker.register('sw.js').then(function(){mk('sw')}).catch(function(){})}
 go()})();

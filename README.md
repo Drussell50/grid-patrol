@@ -157,6 +157,15 @@ A campus overview at the start of both missions.
 - **No drone hum in a background tab.** Audio is suspended while the page is hidden and resumed when it is visible again.
 - **Leaderboard API** (`api/lb.js`): mission names are looked up as own properties only (`__proto__`, `constructor` and similar are rejected with 400 instead of being accepted or causing a 503), and an oversized streamed body gets a clean 400. Validation is only stricter; scoring rules, pause rules and rate limits are unchanged.
 
+## Round M18 (player-flow fixes, accessibility)
+- **Leaderboard API hardening** (from PR #1, shipped in 414c590): an identical re-submit of the same run is idempotent, each run token can save once (unique index; old rows kept), junk requests have their own limit, the client IP comes from Vercel's forwarded header, and request bodies are parsed more strictly. Per-IP rate caps, scoring, timing and pause rules are unchanged.
+- **Reading pause** (from PR #3): flight controls and scan buttons are frozen while the countdown is up, the countdown only runs while the tab is visible (still capped at 3.5 s per pause on the server), the guided-dig offer waits until the pause ends, and Continue is placed inside the safe areas and re-placed on rotate.
+- **Loader tap**: tapping the ready loader no longer falls through and starts a mission; the loader now just says "Ready!".
+- **Keyboard**: Enter starts from the title card, initials can be typed (Enter saves, and checks the same blocklist the server uses), Escape closes Top Pilots, and keyboard focus stays inside Top Pilots while it is open.
+- **Reduced motion**: with the OS "reduce motion" setting the title pulses, confetti sparks and camera shake are off, propellers spin slowly and the attract camera drifts at 40% speed.
+- **Tap targets**: the full-screen, help, initials and board buttons are at least 44 px.
+- **Explore scroll on WebKit**: the explore page's scroll container uses a full-height root so Safari scrolls it reliably.
+
 ## Scores
 
 Scores go to the shared Top Pilots board (initials only) when it is online, and are always kept in this browser too. Offline or on the kiosk, the board shows this device's scores.
