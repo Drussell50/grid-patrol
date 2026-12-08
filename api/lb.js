@@ -52,6 +52,8 @@ const MIS={
    if(s!==n*100+(ok?l*10+200:0))return 'formula';
    return {need:ok?this.limit-l-SLACK:this.limit-SLACK}}}
 };
+/* M17: own-property mission lookup ('__proto__', 'constructor', 'toString' etc. are not missions) */
+function mis(m){return typeof m==='string'&&Object.prototype.hasOwnProperty.call(MIS,m)?MIS[m]:null}
 function int(x){return (typeof x==='number'&&Number.isInteger(x))?x:null}
 const b64u=b=>Buffer.from(b).toString('base64url');
 function secret(){const s=process.env.LB_SECRET;return s&&s.length>=32?s:null}
@@ -86,7 +88,7 @@ function send(res,code,obj,origin){res.statusCode=code;res.setHeader('Content-Ty
  if(origin&&ORIGINS.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Access-Control-Max-Age','86400')}
  res.setHeader('Vary','Origin');res.end(code===204?'':JSON.stringify(obj))}
 async function body(req){if(req.body!=null){if(typeof req.body==='string')return JSON.parse(req.body||'{}');if(Buffer.isBuffer(req.body))return JSON.parse(req.body.toString()||'{}');return req.body}
- return await new Promise((ok,bad)=>{let s='';req.on('data',c=>{s+=c;if(s.length>4096){bad(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch(e){bad(e)}});req.on('error',bad)})}
+ return await new Promise((ok,bad)=>{let s='',big=false;req.on('data',c=>{if(big)return;s+=c;if(s.length>4096){big=true;s=''}});req.on('end',()=>{if(big)return bad(new Error('big'));try{ok(JSON.parse(s||'{}'))}catch(e){bad(e)}});req.on('error',bad)})}
 async function boards(q,m,t){const c=ct(t),Q='SELECT ini,s,k FROM gp11_scores WHERE m=$1';
  const [d,w,a]=await Promise.all([q(Q+' AND day=$2 ORDER BY s DESC, ts ASC LIMIT 10',[m,c.day]),q(Q+' AND week=$2 ORDER BY s DESC, ts ASC LIMIT 10',[m,c.week]),q(Q+' ORDER BY s DESC, ts ASC LIMIT 10',[m])]);
  return {day:rows(d),week:rows(w),all:rows(a),dayKey:c.day,weekKey:c.week}}
@@ -103,7 +105,7 @@ module.exports=async function handler(req,res){
   await init(cfg);
   const ih=ipHash(k,req),now=Date.now();
   if(req.method==='GET'){
-   const q=new URL(req.url,'http://x').searchParams,m=q.get('m');if(!MIS[m])return send(res,400,{ok:false,err:'mission'},origin);
+   const q=new URL(req.url,'http://x').searchParams,m=q.get('m');if(!mis(m))return send(res,400,{ok:false,err:'mission'},origin);
    if(await limited(cfg,'read',ih))return send(res,429,{ok:false,err:'rate'},origin);
    if(q.get('op')==='rank'){const s=Number(q.get('s'));if(!Number.isInteger(s)||s<0||s>MIS[m].max)return send(res,400,{ok:false,err:'score'},origin);return send(res,200,{ok:true,m,rank:await ranks(cfg,m,s,now)},origin)}
    return send(res,200,Object.assign({ok:true,m},await boards(cfg,m,now)),origin)}
@@ -111,12 +113,12 @@ module.exports=async function handler(req,res){
   let b;try{b=await body(req)}catch(e){return send(res,400,{ok:false,err:'body'},origin)}
   if(!b||typeof b!=='object')return send(res,400,{ok:false,err:'body'},origin);
   if(b.op==='start'){
-   if(!MIS[b.m])return send(res,400,{ok:false,err:'mission'},origin);
+   if(!mis(b.m))return send(res,400,{ok:false,err:'mission'},origin);
    if(await limited(cfg,'start',ih))return send(res,429,{ok:false,err:'rate'},origin);
    return send(res,200,{ok:true,token:signTok(k,{v:1,m:b.m,t:now,n:crypto.randomBytes(12).toString('base64url')}),ttl:TTL_S},origin)}
   if(b.op==='submit'){
-   const p=readTok(k,b.token);if(!p||p.v!==1||!MIS[p.m])return send(res,401,{ok:false,err:'token'},origin);
-   const M=MIS[p.m],age=(now-p.t)/1000;
+   const p=readTok(k,b.token);if(!p||p.v!==1||!mis(p.m))return send(res,401,{ok:false,err:'token'},origin);
+   const M=mis(p.m),age=(now-p.t)/1000;
    if(!(age>=0)||age>TTL_S)return send(res,401,{ok:false,err:'token-expired'},origin);
    if(await limited(cfg,'submit',ih))return send(res,429,{ok:false,err:'rate'},origin);
    if(!okIni(b.i))return send(res,400,{ok:false,err:'initials'},origin);
@@ -131,7 +133,7 @@ module.exports=async function handler(req,res){
    const [rank,bd]=await Promise.all([ranks(cfg,p.m,s,now),boards(cfg,p.m,now)]);
    return send(res,200,Object.assign({ok:true,m:p.m,rank,id:k6},bd),origin)}
   if(b.op==='del'){ /* operator cleanup of a test entry: signed with LB_SECRET offline, valid 10 min */
-   const exp=int(b.exp),m=b.m,i=b.i,s=int(b.s);if(!MIS[m]||!okIni(i)||s==null||exp==null||exp<now||exp>now+600000)return send(res,400,{ok:false,err:'del'},origin);
+   const exp=int(b.exp),m=b.m,i=b.i,s=int(b.s);if(!mis(m)||!okIni(i)||s==null||exp==null||exp<now||exp>now+600000)return send(res,400,{ok:false,err:'del'},origin);
    const want=hmac(k,'del|'+m+'|'+i+'|'+s+'|'+exp),sig=Buffer.from(String(b.sig||''),'base64url');
    if(sig.length!==want.length||!crypto.timingSafeEqual(sig,want))return send(res,401,{ok:false,err:'sig'},origin);
    const del=await cfg('DELETE FROM gp11_scores WHERE m=$1 AND ini=$2 AND s=$3 RETURNING id',[m,i,s]);
