@@ -4,14 +4,17 @@
    Secret: LB_SECRET (HMAC for run tokens and the hashed rate-limit keys). Nothing secret is ever logged or returned.
    Players send 3-letter initials only (A-Z). No names, emails or other personal info are accepted or stored.
    GET  /api/lb?m=pl|tour               -> top 10 Today / This week / All-time (America/Chicago days, weeks start Monday)
-   GET  /api/lb?op=rank&m=pl&s=1234     -> where that score would rank
+   GET  /api/lb?op=rank&m=pl&s=1234     -> where that score would rank (ties share the better rank)
    POST /api/lb {"op":"start","m":"pl"} -> signed single-use run token
-   POST /api/lb {"op":"submit","token":..,"i":"ABC","s":1234,"d":{..score parts..}} */
+   POST /api/lb {"op":"submit","token":..,"i":"ABC","s":1234,"d":{..score parts..}}
+   The top 10 is the whole board: there is no page parameter. Order is score, then earlier time, then id.
+   A rejected score still consumes its token. The same accepted payload can be retried; a different payload cannot.
+   Score rows are not pruned. KEEP would drop all-time ranks past 200, which is left for the owner to decide. */
 'use strict';
 const crypto=require('crypto');
 const BLOCK=new Set(["ANL","ANS","ARS","ASS","AZZ","BCH","BCK","BJS","BUM","CHK","CLT","CNT","COC","COK","COQ","CRK","CUC","CUK","CUM","CUN","DCK","DIC","DIK","DIX","DTF","DYK","FAG","FAP","FCK","FCU","FFS","FKN","FKR","FKU","FKY","FML","FUC","FUG","FUK","FUQ","FUU","FUX","GAY","GOK","GYP","HAG","HIV","HLL","HOE","HOR","JAP","JEW","JIZ","KIK","KKK","KNT","KOK","KUM","KYS","LSD","MUF","NAZ","NGA","NGG","NGR","NIG","NIP","PCP","PEE","PHK","PIS","PMS","PNS","POO","POS","PRN","PUD","PUS","RAP","RET","SEX","SHI","SHT","SLT","SOB","SPC","SPK","STD","SUK","SUX","SXY","TIT","TRD","TWT","VAG","WAD","WOP","WTF","XXX"]);
 const ORIGINS=new Set(['https://drussell50.github.io','https://grid-patrol-drussell.vercel.app','https://grid-patrol.vercel.app','https://grid-patrol-git-main-drussell.vercel.app'].concat(String(process.env.LB_EXTRA_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean)));
-const TTL_S=1800,KEEP=200,SLACK=3;
+const TTL_S=1800,KEEP=200,SLACK=3,SKEW_MS=5000,MAX_BODY=4096,BODY_MS=2000;
 /* M15 reading pause: the game holds ~3 s after each power-line scan (find) and after each campus-tour ring except the last (that ends the run).
    Clients (M15+) send d.pc (number of pauses) and d.pz (total paused ms). Rule, applied after the normal checks:
      - neither key present (M14 and older clients): pause = 0, validated exactly as before;
@@ -22,13 +25,13 @@ const TTL_S=1800,KEEP=200,SLACK=3;
 const PAUSE_CAP_MS=3500;
 function pauseOf(m,d){
  const hc=d.pc!==undefined,hz=d.pz!==undefined;
- if(!hc&&!hz)return {pt:0};
+ if(!hc&&!hz)return {ms:0};
  const pc=int(d.pc),pz=int(d.pz);
  if(pc==null||pz==null)return 'pause';
  const maxPc=m==='pl'?int(d.f):(int(d.n)===7?6:int(d.n));
  if(maxPc==null||pc<0||pc>maxPc||pz<0||pz>pc*PAUSE_CAP_MS)return 'pause';
- return {pt:pz/1000}}
-const LIM={start:[40,600],submit:[8,600],read:[120,60]};
+ return {ms:pz}}
+const LIM={start:[40,600],submit:[8,600],read:[120,60],junk:[60,60]};
 /* plausible maximums, from the game's own score formulas:
    power line: 100 per find (6 targets + 6 bonus flags), AI scan bonus 150 (once), safe dig 200 (once), reach the data center 250 + 10 per second left; 120 s timer.
      fastest possible reach: 1115 m at the drone's 30.3 m/s top speed = 37 s; cap used 45 m/s -> at most 95 s left.
@@ -53,47 +56,98 @@ const MIS={
    return {need:ok?this.limit-l-SLACK:this.limit-SLACK}}}
 };
 function int(x){return (typeof x==='number'&&Number.isInteger(x))?x:null}
+function letters(i){return typeof i==='string'&&/^[A-Z]{3}$/.test(i)}
+function okIni(i){return letters(i)&&!BLOCK.has(i)}
+function asObj(d){return (d&&typeof d==='object'&&!Array.isArray(d))?d:{}}
 const b64u=b=>Buffer.from(b).toString('base64url');
 function secret(){const s=process.env.LB_SECRET;return s&&s.length>=32?s:null}
 function hmac(k,m){return crypto.createHmac('sha256',k).update(m).digest()}
 function signTok(k,p){const body=b64u(JSON.stringify(p));return body+'.'+b64u(hmac(k,'gp11.'+body))}
-function readTok(k,t){if(typeof t!=='string'||t.length>400)return null;const i=t.indexOf('.');if(i<1)return null;const body=t.slice(0,i),sig=Buffer.from(t.slice(i+1),'base64url'),want=hmac(k,'gp11.'+body);
- if(sig.length!==want.length||!crypto.timingSafeEqual(sig,want))return null;try{return JSON.parse(Buffer.from(body,'base64url').toString())}catch(e){return null}}
+function readTok(k,t){try{
+ if(typeof t!=='string'||t.length>400||t.length<20)return null;const i=t.indexOf('.');if(i<1||t.indexOf('.',i+1)!==-1)return null;
+ const body=t.slice(0,i),sig=Buffer.from(t.slice(i+1),'base64url'),want=hmac(k,'gp11.'+body);
+ if(sig.length!==want.length||!crypto.timingSafeEqual(sig,want))return null;
+ const p=JSON.parse(Buffer.from(body,'base64url').toString());
+ if(!p||typeof p!=='object'||Array.isArray(p)||p.v!==1||!MIS[p.m])return null;
+ if(typeof p.n!=='string'||!/^[A-Za-z0-9_-]{8,40}$/.test(p.n))return null;
+ if(typeof p.t!=='number'||!Number.isSafeInteger(p.t))return null;
+ return p}catch(e){return null}}
 let SQL=null,READY=null;
-function storeCfg(){if(globalThis.__GP11_TEST_SQL)return globalThis.__GP11_TEST_SQL; /* local tests only; nothing in production sets this */
+function storeCfg(){if(globalThis.__GP11_TEST_RESET){READY=null;globalThis.__GP11_TEST_RESET=false}
+ if(globalThis.__GP11_TEST_SQL)return globalThis.__GP11_TEST_SQL; /* local tests only; nothing in production sets this */
  const url=process.env.POSTGRES_URL||process.env.DATABASE_URL;if(!url)return null;
  if(!SQL){const {neon}=require('@neondatabase/serverless');const s=neon(url);SQL=async(q,p)=>{const r=await s.query(q,p||[]);return Array.isArray(r)?r:(r&&r.rows)||[]}}
  return SQL}
 async function init(q){if(!READY)READY=(async()=>{
- await q('CREATE TABLE IF NOT EXISTS gp11_scores (id BIGSERIAL PRIMARY KEY, m TEXT NOT NULL, ini CHAR(3) NOT NULL, s INTEGER NOT NULL CHECK (s > 0), ts TIMESTAMPTZ NOT NULL DEFAULT now(), day DATE NOT NULL, week DATE NOT NULL, k TEXT NOT NULL)');
- await q('CREATE INDEX IF NOT EXISTS gp11_scores_all ON gp11_scores (m, s DESC, ts)');
- await q('CREATE INDEX IF NOT EXISTS gp11_scores_day ON gp11_scores (m, day, s DESC, ts)');
- await q('CREATE INDEX IF NOT EXISTS gp11_scores_week ON gp11_scores (m, week, s DESC, ts)');
- await q('CREATE TABLE IF NOT EXISTS gp11_tok (n TEXT PRIMARY KEY, exp TIMESTAMPTZ NOT NULL)');
- await q('CREATE TABLE IF NOT EXISTS gp11_rl (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp TIMESTAMPTZ NOT NULL)')})().catch(e=>{READY=null;throw e});
+ await Promise.all([
+  q('CREATE TABLE IF NOT EXISTS gp11_scores (id BIGSERIAL PRIMARY KEY, m TEXT NOT NULL, ini CHAR(3) NOT NULL, s INTEGER NOT NULL CHECK (s > 0), ts TIMESTAMPTZ NOT NULL DEFAULT now(), day DATE NOT NULL, week DATE NOT NULL, k TEXT NOT NULL, tok TEXT)'),
+  q('CREATE TABLE IF NOT EXISTS gp11_tok (n TEXT PRIMARY KEY, exp TIMESTAMPTZ NOT NULL)'),
+  q('CREATE TABLE IF NOT EXISTS gp11_rl (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp TIMESTAMPTZ NOT NULL)')]);
+ await q('ALTER TABLE gp11_scores ADD COLUMN IF NOT EXISTS tok TEXT');
+ await Promise.all([
+  q('CREATE INDEX IF NOT EXISTS gp11_scores_all ON gp11_scores (m, s DESC, ts)'),
+  q('CREATE INDEX IF NOT EXISTS gp11_scores_day ON gp11_scores (m, day, s DESC, ts)'),
+  q('CREATE INDEX IF NOT EXISTS gp11_scores_week ON gp11_scores (m, week, s DESC, ts)'),
+  q('CREATE UNIQUE INDEX IF NOT EXISTS gp11_scores_tok ON gp11_scores (tok)')])})().catch(e=>{READY=null;throw e});
  await READY;
- if(Math.random()<0.03){q('DELETE FROM gp11_rl WHERE exp < now()').catch(()=>{});q('DELETE FROM gp11_tok WHERE exp < now()').catch(()=>{})}}
+ if(Math.random()<0.03){q('/* gp-sweep-rl */ DELETE FROM gp11_rl WHERE exp < now()').catch(()=>{});q('/* gp-sweep-tok */ DELETE FROM gp11_tok WHERE exp < now()').catch(()=>{})}}
 const FMT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'});
 function ct(t){const p={};for(const x of FMT.formatToParts(new Date(t)))p[x.type]=x.value;const wd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday);
+ if(wd<0||!/^\d{4}$/.test(p.year||'')||!/^\d{2}$/.test(p.month||'')||!/^\d{2}$/.test(p.day||''))throw new Error('clock');
  return {day:p.year+'-'+p.month+'-'+p.day,week:new Date(Date.UTC(+p.year,+p.month-1,+p.day-wd)).toISOString().slice(0,10)}}
-function ipOf(req){const h=req.headers||{};const x=String(h['x-forwarded-for']||'').split(',')[0].trim()||String(h['x-real-ip']||'')||(req.socket&&req.socket.remoteAddress)||'?';return x}
+function firstIp(v){if(Array.isArray(v))v=v.join(',');const s=String(v==null?'':v).split(',')[0].trim();return s}
+function ipOf(req){const h=req.headers||{};
+ return firstIp(h['x-vercel-forwarded-for'])||firstIp(h['x-real-ip'])||firstIp(h['x-forwarded-for'])||(req.socket&&req.socket.remoteAddress)||'?'}
 function ipHash(k,req){return hmac(k,'ip|'+ipOf(req)).toString('hex').slice(0,20)}
-async function limited(q,kind,ih){const [n,w]=LIM[kind],b=Math.floor(Date.now()/1000/w),key=kind+':'+ih+':'+b;
- const r=await q("INSERT INTO gp11_rl (k,n,exp) VALUES ($1,1,now() + make_interval(secs => $2)) ON CONFLICT (k) DO UPDATE SET n = gp11_rl.n + 1 RETURNING n",[key,w+60]);return Number(r[0].n)>n}
-function rows(a){return a.map(x=>({i:String(x.ini),s:Number(x.s),k:String(x.k)}))}
-function okIni(i){return typeof i==='string'&&/^[A-Z]{3}$/.test(i)&&!BLOCK.has(i)}
-function send(res,code,obj,origin){res.statusCode=code;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
+async function limited(q,kind,ih){const [n,w]=LIM[kind],nowS=Date.now()/1000,b=Math.floor(nowS/w),elapsed=nowS-b*w,key=kind+':'+ih+':'+b,prev=kind+':'+ih+':'+(b-1);
+ const r=await q("/* gp-rl */ WITH upd AS (INSERT INTO gp11_rl (k,n,exp) VALUES ($1,1,now() + make_interval(secs => $2)) ON CONFLICT (k) DO UPDATE SET n = gp11_rl.n + 1 RETURNING n) SELECT upd.n AS n, (SELECT p.n FROM gp11_rl p WHERE p.k=$3) AS p FROM upd",[key,w*2+60,prev]);
+ const cur=Number(r&&r[0]&&r[0].n),prevN=r&&r[0]&&r[0].p!=null?Number(r[0].p):0;
+ if(!Number.isFinite(cur)||!Number.isFinite(prevN))throw new Error('rate');
+ return {limited:cur+prevN*(w-elapsed)/w>n,retry:Math.max(1,Math.ceil(w-elapsed))}}
+function rows(a){return a.map(x=>({i:String(x.ini).trim(),s:Number(x.s),k:String(x.k)}))}
+function send(res,code,obj,origin){if(res.writableEnded||res.headersSent)return;res.statusCode=code;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
  if(origin&&ORIGINS.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Access-Control-Max-Age','86400')}
  res.setHeader('Vary','Origin');res.end(code===204?'':JSON.stringify(obj))}
-async function body(req){if(req.body!=null){if(typeof req.body==='string')return JSON.parse(req.body||'{}');if(Buffer.isBuffer(req.body))return JSON.parse(req.body.toString()||'{}');return req.body}
- return await new Promise((ok,bad)=>{let s='';req.on('data',c=>{s+=c;if(s.length>4096){bad(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch(e){bad(e)}});req.on('error',bad)})}
-async function boards(q,m,t){const c=ct(t),Q='SELECT ini,s,k FROM gp11_scores WHERE m=$1';
- const [d,w,a]=await Promise.all([q(Q+' AND day=$2 ORDER BY s DESC, ts ASC LIMIT 10',[m,c.day]),q(Q+' AND week=$2 ORDER BY s DESC, ts ASC LIMIT 10',[m,c.week]),q(Q+' ORDER BY s DESC, ts ASC LIMIT 10',[m])]);
+function tooMany(res,origin,retry){res.setHeader('Retry-After',String(retry));return send(res,429,{ok:false,err:'rate'},origin)}
+function plain(o){return !!o&&typeof o==='object'&&!Array.isArray(o)&&!Buffer.isBuffer(o)}
+async function readBody(req){const cl=req.headers&&req.headers['content-length'];
+ if(cl!=null&&cl!==''&&(!/^\d+$/.test(String(cl))||Number(cl)>MAX_BODY))throw new Error('big');
+ let b=req.body;if(b!=null&&typeof b.then==='function')b=await b;
+ if(b!=null){if(typeof b==='string'){if(Buffer.byteLength(b)>MAX_BODY)throw new Error('big');return JSON.parse(b||'{}')}
+  if(Buffer.isBuffer(b)){if(b.length>MAX_BODY)throw new Error('big');return JSON.parse(b.toString()||'{}')}
+  if(!plain(b))throw new Error('body');if(Buffer.byteLength(JSON.stringify(b))>MAX_BODY)throw new Error('big');return b}
+ return await new Promise((ok,bad)=>{let bufs=[],n=0,done=false;
+  const fail=e=>{if(done)return;done=true;clearTimeout(tm);bad(e)};
+  const tm=setTimeout(()=>{fail(new Error('timeout'));if(req.destroy)req.destroy()},BODY_MS);
+  req.on('data',c=>{if(done)return;const chunk=Buffer.isBuffer(c)?c:Buffer.from(String(c));n+=chunk.length;if(n>MAX_BODY){fail(new Error('big'));if(req.destroy)req.destroy();return}bufs.push(chunk)});
+  req.on('end',()=>{if(done)return;done=true;clearTimeout(tm);try{ok(JSON.parse(Buffer.concat(bufs).toString()||'{}'))}catch(e){bad(e)}});
+  req.on('error',fail)})}
+async function boards(q,m,t){const c=ct(t),Q='/* gp-boards */ SELECT ini,s,k FROM gp11_scores WHERE m=$1',O=' ORDER BY s DESC, ts ASC, id ASC LIMIT 10';
+ const [d,w,a]=await Promise.all([q(Q+' AND day=$2'+O,[m,c.day]),q(Q+' AND week=$2'+O,[m,c.week]),q(Q+O,[m])]);
  return {day:rows(d),week:rows(w),all:rows(a),dayKey:c.day,weekKey:c.week}}
-async function ranks(q,m,s,t){const c=ct(t);const r=await q('SELECT count(*) FILTER (WHERE day=$2 AND s>$4) AS d, count(*) FILTER (WHERE week=$3 AND s>$4) AS w, count(*) FILTER (WHERE s>$4) AS a FROM gp11_scores WHERE m=$1',[m,c.day,c.week,s]);
- return {day:Number(r[0].d)+1,week:Number(r[0].w)+1,all:Number(r[0].a)+1}}
+async function ranks(q,m,s,t){const c=ct(t);const r=await q('/* gp-rank */ SELECT (SELECT count(*) FROM gp11_scores WHERE m=$1 AND day=$2 AND s>$4) AS d, (SELECT count(*) FROM gp11_scores WHERE m=$1 AND week=$3 AND s>$4) AS w, (SELECT count(*) FROM gp11_scores WHERE m=$1 AND s>$4) AS a',[m,c.day,c.week,s]);
+ const d=Number(r&&r[0]&&r[0].d),w=Number(r&&r[0]&&r[0].w),a=Number(r&&r[0]&&r[0].a);
+ if(!Number.isFinite(d)||!Number.isFinite(w)||!Number.isFinite(a))throw new Error('rank');
+ return {day:d+1,week:w+1,all:a+1}}
+async function burn(q,n){const r=await q("/* gp-burn */ INSERT INTO gp11_tok (n,exp) VALUES ($1, now() + make_interval(secs => $2)) ON CONFLICT (n) DO NOTHING RETURNING n",[n,TTL_S+600]);return r.length>0}
+async function loadPlaced(q,n){const r=await q('/* gp-load */ SELECT k,s,ini,m FROM gp11_scores WHERE tok=$1',[n]);return r[0]||null}
+async function commitScore(q,n,row){const r=await q(`/* gp-commit */ WITH tok AS (
+ INSERT INTO gp11_tok (n,exp) VALUES ($1, now() + make_interval(secs => $2)) ON CONFLICT (n) DO NOTHING RETURNING n),
+ ins AS (INSERT INTO gp11_scores (m,ini,s,day,week,k,tok) SELECT $3,$4,$5,$6::date,$7::date,$8,$1 WHERE EXISTS (SELECT 1 FROM tok) RETURNING k)
+ SELECT (SELECT n FROM tok) AS n, (SELECT k FROM ins) AS k`,[n,TTL_S+600,row.m,row.i,row.s,row.day,row.week,row.k]);return r[0]||{}}
+function sameScore(prev,row){return !!prev&&String(prev.m)===row.m&&String(prev.ini).trim()===row.i&&Number(prev.s)===row.s}
+async function placeScore(q,n,row){for(let attempt=0;attempt<2;attempt++){try{
+  const r=await commitScore(q,n,row);
+  if(r&&r.n&&r.k)return {k:String(r.k)};
+  const prev=await loadPlaced(q,n);
+  if(!prev)return null;
+  if(!sameScore(prev,row))return {conflict:true};
+  return {k:String(prev.k),replay:true}}catch(e){let prev=null;try{prev=await loadPlaced(q,n)}catch(e2){prev=null}
+  if(prev)return sameScore(prev,row)?{k:String(prev.k),replay:true}:{conflict:true};
+  if(attempt===1)throw e}}}
+async function readPair(q,m,s,t){try{return await Promise.all([ranks(q,m,s,t),boards(q,m,t)])}catch(e){return await Promise.all([ranks(q,m,s,t),boards(q,m,t)])}}
 module.exports=async function handler(req,res){
- const origin=req.headers&&req.headers.origin;
+ const origin=req.headers&&(req.headers.origin||req.headers.Origin);
  try{
   if(origin&&!ORIGINS.has(origin))return send(res,403,{ok:false,err:'origin'});
   if(req.method==='OPTIONS')return send(res,204,null,origin);
@@ -103,39 +157,42 @@ module.exports=async function handler(req,res){
   await init(cfg);
   const ih=ipHash(k,req),now=Date.now();
   if(req.method==='GET'){
-   const q=new URL(req.url,'http://x').searchParams,m=q.get('m');if(!MIS[m])return send(res,400,{ok:false,err:'mission'},origin);
-   if(await limited(cfg,'read',ih))return send(res,429,{ok:false,err:'rate'},origin);
-   if(q.get('op')==='rank'){const s=Number(q.get('s'));if(!Number.isInteger(s)||s<0||s>MIS[m].max)return send(res,400,{ok:false,err:'score'},origin);return send(res,200,{ok:true,m,rank:await ranks(cfg,m,s,now)},origin)}
+   let sp;try{sp=new URL(req.url||'/','http://x').searchParams}catch(e){return send(res,400,{ok:false,err:'mission'},origin)}
+   const lim=await limited(cfg,'read',ih);if(lim.limited)return tooMany(res,origin,lim.retry);
+   const m=sp.get('m');if(!MIS[m])return send(res,400,{ok:false,err:'mission'},origin);
+   if(sp.get('op')==='rank'){const s=Number(sp.get('s'));if(!Number.isInteger(s)||s<0||s>MIS[m].max)return send(res,400,{ok:false,err:'score'},origin);return send(res,200,{ok:true,m,rank:await ranks(cfg,m,s,now)},origin)}
    return send(res,200,Object.assign({ok:true,m},await boards(cfg,m,now)),origin)}
-  if(req.method!=='POST')return send(res,405,{ok:false,err:'method'},origin);
-  let b;try{b=await body(req)}catch(e){return send(res,400,{ok:false,err:'body'},origin)}
-  if(!b||typeof b!=='object')return send(res,400,{ok:false,err:'body'},origin);
+  if(req.method!=='POST'){res.setHeader('Allow','GET, POST, OPTIONS');return send(res,405,{ok:false,err:'method'},origin)}
+  let b;try{b=await readBody(req)}catch(e){const lim=await limited(cfg,'junk',ih);if(lim.limited)return tooMany(res,origin,lim.retry);return send(res,400,{ok:false,err:'body'},origin)}
+  if(!plain(b)){const lim=await limited(cfg,'junk',ih);if(lim.limited)return tooMany(res,origin,lim.retry);return send(res,400,{ok:false,err:'body'},origin)}
   if(b.op==='start'){
+   const lim=await limited(cfg,'start',ih);if(lim.limited)return tooMany(res,origin,lim.retry);
    if(!MIS[b.m])return send(res,400,{ok:false,err:'mission'},origin);
-   if(await limited(cfg,'start',ih))return send(res,429,{ok:false,err:'rate'},origin);
    return send(res,200,{ok:true,token:signTok(k,{v:1,m:b.m,t:now,n:crypto.randomBytes(12).toString('base64url')}),ttl:TTL_S},origin)}
   if(b.op==='submit'){
-   const p=readTok(k,b.token);if(!p||p.v!==1||!MIS[p.m])return send(res,401,{ok:false,err:'token'},origin);
-   const M=MIS[p.m],age=(now-p.t)/1000;
-   if(!(age>=0)||age>TTL_S)return send(res,401,{ok:false,err:'token-expired'},origin);
-   if(await limited(cfg,'submit',ih))return send(res,429,{ok:false,err:'rate'},origin);
+   const lim=await limited(cfg,'submit',ih);if(lim.limited)return tooMany(res,origin,lim.retry);
+   const p=readTok(k,b.token);if(!p)return send(res,401,{ok:false,err:'token'},origin);
+   const M=MIS[p.m],ageMs=now-p.t;
+   if(ageMs<-SKEW_MS||ageMs>TTL_S*1000)return send(res,401,{ok:false,err:'token-expired'},origin);
    if(!okIni(b.i))return send(res,400,{ok:false,err:'initials'},origin);
-   const used=await cfg("INSERT INTO gp11_tok (n,exp) VALUES ($1, now() + make_interval(secs => $2)) ON CONFLICT (n) DO NOTHING RETURNING n",[String(p.n).slice(0,40),TTL_S+600]);
-   if(!used.length)return send(res,409,{ok:false,err:'token-used'},origin);
-   const s=b.s;if(!Number.isInteger(s)||s<=0||s>M.max)return send(res,422,{ok:false,err:'score'},origin);
-   const v=M.check(s,b.d||{});if(typeof v==='string')return send(res,422,{ok:false,err:v},origin);
-   const pz=pauseOf(p.m,b.d||{});if(typeof pz==='string')return send(res,422,{ok:false,err:pz},origin);
-   if(age<v.need+pz.pt)return send(res,422,{ok:false,err:'too-quick'},origin);
-   const c=ct(now),k6=crypto.randomBytes(3).toString('hex');
-   await cfg('INSERT INTO gp11_scores (m,ini,s,day,week,k) VALUES ($1,$2,$3,$4,$5,$6)',[p.m,b.i,s,c.day,c.week,k6]);
-   const [rank,bd]=await Promise.all([ranks(cfg,p.m,s,now),boards(cfg,p.m,now)]);
-   return send(res,200,Object.assign({ok:true,m:p.m,rank,id:k6},bd),origin)}
-  if(b.op==='del'){ /* operator cleanup of a test entry: signed with LB_SECRET offline, valid 10 min */
-   const exp=int(b.exp),m=b.m,i=b.i,s=int(b.s);if(!MIS[m]||!okIni(i)||s==null||exp==null||exp<now||exp>now+600000)return send(res,400,{ok:false,err:'del'},origin);
-   const want=hmac(k,'del|'+m+'|'+i+'|'+s+'|'+exp),sig=Buffer.from(String(b.sig||''),'base64url');
+   const d=asObj(b.d),s=b.s;
+   const bad=async(err)=>{if(!await burn(cfg,p.n))return send(res,409,{ok:false,err:'token-used'},origin);return send(res,422,{ok:false,err},origin)};
+   if(!Number.isInteger(s)||s<=0||s>M.max)return bad('score');
+   const v=M.check(s,d);if(typeof v==='string')return bad(v);
+   const pz=pauseOf(p.m,d);if(typeof pz==='string')return bad(pz);
+   if(ageMs<v.need*1000+pz.ms)return bad('too-quick');
+   const c=ct(now),k6=crypto.randomBytes(8).toString('hex');
+   const placed=await placeScore(cfg,p.n,{m:p.m,i:b.i,s,day:c.day,week:c.week,k:k6});
+   if(!placed||placed.conflict)return send(res,409,{ok:false,err:'token-used'},origin);
+   const [rank,bd]=await readPair(cfg,p.m,s,now);
+   return send(res,200,Object.assign({ok:true,m:p.m,rank,id:placed.k},bd),origin)}
+  if(b.op==='del'){ /* operator cleanup of one test entry: signed with LB_SECRET offline, valid 10 min. Removes the newest match only. */
+   const exp=int(b.exp),m=b.m,i=b.i,s=int(b.s);if(!MIS[m]||!letters(i)||s==null||exp==null||exp<now||exp>now+600000)return send(res,400,{ok:false,err:'del'},origin);
+   const want=hmac(k,'del|'+m+'|'+i+'|'+s+'|'+exp);let sig;try{sig=Buffer.from(String(b.sig||''),'base64url')}catch(e){return send(res,401,{ok:false,err:'sig'},origin)}
    if(sig.length!==want.length||!crypto.timingSafeEqual(sig,want))return send(res,401,{ok:false,err:'sig'},origin);
-   const del=await cfg('DELETE FROM gp11_scores WHERE m=$1 AND ini=$2 AND s=$3 RETURNING id',[m,i,s]);
+   const del=await cfg('/* gp-del */ DELETE FROM gp11_scores WHERE id = (SELECT id FROM gp11_scores WHERE m=$1 AND ini=$2 AND s=$3 ORDER BY ts DESC, id DESC LIMIT 1) RETURNING id',[m,i,s]);
    return send(res,200,{ok:true,removed:del.length},origin)}
+  const junk=await limited(cfg,'junk',ih);if(junk.limited)return tooMany(res,origin,junk.retry);
   return send(res,400,{ok:false,err:'op'},origin)
- }catch(e){console.error('lb error',e&&e.name||'?');return send(res,503,{ok:false,err:'unavailable'},origin)}
+ }catch(e){console.error('lb error',e&&e.name||'?');try{if(res&&!res.writableEnded&&!res.headersSent)return send(res,503,{ok:false,err:'unavailable'},origin)}catch(e2){}}
 };
