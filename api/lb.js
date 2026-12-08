@@ -23,7 +23,30 @@ const TTL_S=1800,KEEP=200,SLACK=3,SKEW_MS=5000,MAX_BODY=4096,BODY_MS=2000;
      - 0 <= pz <= pc*PAUSE_CAP_MS (PAUSE_CAP_MS = 3500 per pause; the client countdown is 3000 ms); pc=0 requires pz=0: else 422 'pause';
      - the paused time is left out of the run's time: need' = need + pz/1000, reject 'too-quick' when age < need'. */
 const PAUSE_CAP_MS=3500;
+/* M22 (Dec 8): the power line no longer pauses after a scan (a toast shows instead and the game timer keeps running), so an M22+ power-line
+   client sends d.np=1 with pc=0 and pz=0 and its run time is checked with no paused allowance at all: need' = need (the M14 rule). np is only
+   valid for 'pl', must be exactly 1, and then pc and pz must both be present and exactly 0, else 422 'pause'. Clients without np (M15-M21
+   pages still open) keep the rule above. That rule can only ADD paused time to the required run time (need' = need + pz/1000), so sending
+   or omitting np never lowers the time a score needs: the protection level is unchanged. Tour ring pauses are unchanged. */
+/* M22b (Dec 8): player pause menu (and auto-pause when the tab is hidden). While paused the game timer is frozen, so the client reports
+   d.uc (number of user pauses) and d.uz (total user-paused ms) and the server leaves that time out of the run exactly like pz:
+   need' = need + (pz + uz)/1000. Rule: neither key present: uz = 0 (all older clients); otherwise both must be integers with
+   0 <= uc <= USER_PAUSE_MAX, 0 <= uz <= TTL_S*1000, uc=0 requires uz=0 and uc>0 requires uz >= uc (every pause lasts >= 1 ms), else 422 'pause'.
+   Valid for both missions, with or without np. Like pz, uz can only ADD to the time a score needs (the token TTL still bounds the run),
+   so a pause can never let a score through faster: the protection level is unchanged. */
+const USER_PAUSE_MAX=30;
+function userPause(d){
+ const hc=d.uc!==undefined,hz=d.uz!==undefined;
+ if(!hc&&!hz)return 0;
+ const uc=int(d.uc),uz=int(d.uz);
+ if(uc==null||uz==null||uc<0||uc>USER_PAUSE_MAX||uz<0||uz>TTL_S*1000||(uc===0&&uz!==0)||uz<uc)return 'pause';
+ return uz}
 function pauseOf(m,d){
+ const u=userPause(d);if(typeof u==='string')return u;
+ const r=readPause(m,d);if(typeof r==='string')return r;
+ return {ms:r.ms+u}}
+function readPause(m,d){
+ if(d.np!==undefined){if(m!=='pl'||d.np!==1)return 'pause';if(int(d.pc)!==0||int(d.pz)!==0)return 'pause';return {ms:0}}
  const hc=d.pc!==undefined,hz=d.pz!==undefined;
  if(!hc&&!hz)return {ms:0};
  const pc=int(d.pc),pz=int(d.pz);
