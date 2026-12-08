@@ -2802,7 +2802,7 @@ P.close=closeRecap;
 P.recap=function(win,G){var r=el('gp22r');if(!r)return;var F=P.finds,nt=F.filter(function(f){return f.view==='thermal'}).length,nr=F.length-nt,main=F.filter(function(f){return !f.bonus}).length,bon=F.length-main,tot=(P.ze||[]).length;
  r.setAttribute('role','dialog');r.setAttribute('aria-modal','true');r.setAttribute('aria-label','Mission recap');
  r.innerHTML='<div class="bx"><h2>📋 MISSION RECAP</h2><div class="tot">Faults found <b>'+main+' / '+tot+'</b> · Bonus flags <b>'+bon+'</b> · 👁 Normal view <b>'+nr+'</b> · 🔥 Thermal view <b>'+nt+'</b> · Score <b>'+((G&&G.score)|0)+'</b></div>'+
-  '<ol tabindex="0" aria-label="Finds in order">'+(F.length?F.map(function(f){return '<li class="'+(f.view==='thermal'?'th':'')+'"><span class="v">'+(f.view==='thermal'?'🔥 THERMAL':'👁 NORMAL')+'</span><b>'+esc(f.what||f.title)+'</b>'+(f.what?' <span>'+esc(f.title)+'</span>':'')+(f.learn?'<p>'+esc(f.learn)+'</p>':'')+'</li>'}).join(''):'<li class="none">No finds this time. Next run, scan the faults in both views!</li>')+'</ol>'+
+  '<ol tabindex="0" aria-label="Finds in order">'+(F.length?F.map(function(f){return '<li class="'+(f.view==='thermal'?'th':'')+'"><span class="v">'+(f.view==='thermal'?'🔥 THERMAL':'👁 NORMAL')+'</span><b>'+esc(f.what||f.title)+'</b>'+(f.what?' <span>'+esc(f.title)+'</span>':'')+(f.learn?'<p>'+esc(f.learn)+'</p>':'')+'</li>'}).join(''):'<li class="none">No finds this time. Next run, scan the faults in both views!</li>')+'</ol>'+(G&&G.ds?'<div class="ds">🚜 Started the dig yourself <b>+100</b></div>':'')+
   '<div class="bt"><span>Enter, Space or Esc to continue</span><button type="button" id="gp22sk">Skip</button><button type="button" id="gp22go">See my score ▶</button></div></div>';
  var go=r.querySelector('#gp22go'),sk=r.querySelector('#gp22sk'),ol=r.querySelector('ol');
  go.addEventListener('click',function(e){e.stopPropagation();closeRecap('continue')});sk.addEventListener('click',function(e){e.stopPropagation();closeRecap('skip')});
@@ -2857,8 +2857,8 @@ function mkMenu(){if(mb)return true;var g=gp();if(!g)return false;
   if(a==='resume')resume('button');else if(a==='restart'||a==='home')ask(a);else if(a==='yes')leave(U.conf);else if(a==='no')panel()});
  ['pointerdown','touchstart','mousedown'].forEach(function(ev){mp.addEventListener(ev,function(e){e.stopPropagation();if(ev==='mousedown'&&!(e.target.closest&&e.target.closest('button')))e.preventDefault()})}); /* a click on the backdrop keeps keyboard focus on the panel */
  return true}
-function panel(){U.conf=null;mp.innerHTML='<div class="bx"><h2>⏸ PAUSED</h2><p>The mission timer is stopped.</p><button type="button" class="go" data-a="resume">▶ Resume</button><button type="button" data-a="restart">↻ Restart mission</button><button type="button" data-a="home">🏠 Main menu</button></div>';focus()}
-function ask(a){U.conf=a;mp.innerHTML='<div class="bx"><h2>'+(a==='restart'?'Restart this mission?':'Leave this mission?')+'</h2><p>This run ends and its score is not saved.</p><button type="button" class="warn" data-a="yes">'+(a==='restart'?'Yes, restart':'Yes, go to main menu')+'</button><button type="button" class="go" data-a="no">Keep playing</button></div>';focus()}
+function panel(){U.conf=null;var ff=!!(window.GP27&&GP27.on);mp.innerHTML='<div class="bx"><h2>⏸ PAUSED</h2><p>'+(ff?'Free Fly: no timer, no score.':'The mission timer is stopped.')+'</p><button type="button" class="go" data-a="resume">▶ Resume</button>'+(ff?'':'<button type="button" data-a="restart">↻ Restart mission</button>')+'<button type="button" data-a="home">🏠 Main menu</button></div>';focus()}
+function ask(a){U.conf=a;var ff=!!(window.GP27&&GP27.on);mp.innerHTML='<div class="bx"><h2>'+(a==='restart'?'Restart this mission?':ff?'Leave Free Fly?':'Leave this mission?')+'</h2><p>'+(ff?'Back to the title screen.':'This run ends and its score is not saved.')+'</p><button type="button" class="warn" data-a="yes">'+(a==='restart'?'Yes, restart':'Yes, go to main menu')+'</button><button type="button" class="go" data-a="no">Keep playing</button></div>';focus()}
 function focus(){setTimeout(function(){var b=mp&&mp.querySelector('button');if(b)try{b.focus({preventScroll:true})}catch(e){b.focus()}},20)}
 function open(why){if(P.paused||!canPause()||!mkMenu())return false;U.mis=md()==='tour'?'tour':'pl';P.paused=true;U.t0=performance.now();U.uc++;
  try{GP.gp22.quiet()}catch(e){}mb.classList.remove('on');panel();mp.classList.add('on');try{mp.querySelector('button').focus({preventScroll:true})}catch(e){}L('pause '+why);return true}
@@ -2916,7 +2916,7 @@ function area(a,b){return Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.m
 function bigBox(){var g=document.querySelector('#att .big');if(!vis(g))return null;var r=document.createRange();r.selectNodeContents(g);var q=r.getBoundingClientRect(),e=R(g);
  if(!q.width)return e;return {l:q.left-34,t:e.t,r:q.right+34,b:e.b}}
 function att(){var a=$('att');return a&&vis(a)&&!document.body.classList.contains('explore')}
-function boxes(){var o={};['gp9pick','attTop','exploreBtn','qBtn','fsBtn','mute','adminCorner'].forEach(function(id){var e=$(id);if(vis(e))o[id]=R(e)});
+function boxes(){var o={};['gp9pick','attTop','exploreBtn','qBtn','fsBtn','mute','adminCorner','gp27ff'].forEach(function(id){var e=$(id);if(vis(e))o[id]=R(e)});
  var b=bigBox();if(b)o.tap=b;['attHead','attSub'].forEach(function(id){var e=$(id);if(vis(e)){var r=document.createRange();r.selectNodeContents(e);var q=r.getBoundingClientRect();o[id]=q.width?{l:q.left-12,t:q.top-6,r:q.right+12,b:q.bottom+6}:R(e)}});
  var n=0;[].forEach.call(document.querySelectorAll('#att img,#att svg'),function(im){if(im.closest('#gp8qrA,#adminCorner,button'))return;if(vis(im)){var q=R(im);if(q.r-q.l>20&&q.r-q.l<innerWidth*0.8)o['img'+(n++)]=q}});return o}
 /* place element el (fixed size) at the first free spot; spots: array of {x,y}; returns spot or null */
@@ -3067,6 +3067,65 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 P.info=function(){return {on:P.on,kind:P.kind,step:P.step,shown:P.shown,off:P.off(),last:P.last||null,log:P.log.slice(-8)}};
 })();
 </script>
+<script>/* Grid Patrol M27 (Dec 8): Free Fly. Unlocks on this device after both missions have been played to their end screen
+   (power line and Campus Tour; leaving from the pause menu does not count). Free Fly = fly the campus and line with no timer,
+   no score, no targets and no scanning; it never starts a run token, never submits and makes no leaderboard request.
+   Pause menu (⏸ MENU / Esc) keeps Resume and Main menu. Normal / thermal view and the camera button work. */
+(function(){
+var P=window.GP27={on:0,log:[],starts:0};var KEY='gp27done';
+function L(m){P.log.push(Math.round(performance.now())+'ms '+m);if(P.log.length>30)P.log.shift()}
+function $(id){return document.getElementById(id)}
+function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}}
+P.done=rd;P.unlocked=function(){var d=rd();return !!(d.pl&&d.tour)};
+P.mark=function(m){if(m!=='pl'&&m!=='tour')return;var d=rd();if(d[m])return;d[m]=1;try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}L('done '+m);draw()};
+var css=document.createElement('style');css.id='gp27-css';
+css.textContent=
+ '#gp27ff{position:absolute;z-index:6;min-height:44px;min-width:44px;box-sizing:border-box;padding:6px 14px;border-radius:999px;border:2px solid #38bdf8;background:rgba(15,34,54,.92);color:#fff;font:900 16px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;display:none;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.4);touch-action:manipulation;white-space:nowrap}'+
+ '#gp27ff small{display:block;font:700 11px system-ui;color:#cbd5e1;margin-top:2px}#gp27ff.lock{border-color:#64748b;background:rgba(15,23,42,.88);color:#cbd5e1}'+
+ '#gp27ff.on{display:flex}#gp27ff:focus-visible{outline:3px solid #facc15;outline-offset:2px}#gp27ff.shk{animation:gp27shk .4s}'+
+ '@keyframes gp27shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}'+
+ 'body.gp27ff #route,body.gp27ff #arrow,body.gp27ff #ret,body.gp27ff #hud .score,body.gp27ff #hTime,body.gp27ff #hFound,body.gp27ff #shout,body.gp27ff #scanBtn,body.gp27ff #aiBtn,body.gp27ff #gp22h,body.gp27ff #gp22t,body.gp27ff .gpTag,body.gp27ff .gpSegChip,body.gp27ff #gpDigGo,body.gp27ff #gpGo{display:none!important}'+
+ '#gp27chip{position:absolute;z-index:7;left:50%;top:calc(10px + var(--sat,0px));transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(15,34,54,.85);border:2px solid #38bdf8;color:#fff;font:800 14px system-ui;pointer-events:none;display:none;white-space:nowrap}'+
+ 'body.gp27ff #gp27chip{display:block}';
+document.head.appendChild(css);
+var btn=null,chip=null;
+function mk(){var att=$('att');if(!att||btn)return !!btn;btn=document.createElement('button');btn.type='button';btn.id='gp27ff';btn.className='tap';
+ ['pointerdown','touchstart','mousedown'].forEach(function(ev){btn.addEventListener(ev,function(e){e.stopPropagation()},{passive:!0})});
+ btn.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();if(!P.unlocked()){btn.classList.remove('shk');void btn.offsetWidth;btn.classList.add('shk');L('locked tap');return}start()});
+ btn.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.stopPropagation()}});
+ att.appendChild(btn);chip=document.createElement('div');chip.id='gp27chip';chip.textContent='🕊 FREE FLY · no timer · ⏸ MENU to leave';($('gp')||document.body).appendChild(chip);draw();return true}
+function draw(){if(!btn)return;var u=P.unlocked();btn.classList.toggle('lock',!u);btn.setAttribute('aria-disabled',u?'false':'true');
+ btn.innerHTML=u?'🕊 FREE FLY<small>No timer · just fly</small>':'🔒 FREE FLY<small>Finish both missions to unlock</small>';
+ btn.setAttribute('aria-label',u?'Free Fly: fly with no timer and no score':'Free Fly is locked. Finish both missions to unlock it.')}
+function attOn(){var a=$('att');return a&&a.classList.contains('on')&&!document.body.classList.contains('explore')&&window.GP&&GP.state&&GP.state().mode==='attract'}
+/* place the button in a free spot: next to Explore, above Explore, then up the right / left column; never on the TAP strip or another button */
+function R(e){var q=e.getBoundingClientRect();return {l:q.left,t:q.top,r:q.right,b:q.bottom}}
+function hit(a,b){return !(a.r<=b.l||a.l>=b.r||a.b<=b.t||a.t>=b.b)}
+function place(){if(!btn)return;var W=innerWidth,H=innerHeight;btn.style.left='-9999px';btn.style.top='0px';var q=R(btn),w=q.r-q.l,h=q.b-q.t;
+ var o={};try{o=window.GP23&&GP23.boxes?GP23.boxes():{}}catch(e){}delete o.gp27ff;
+ var sat=0,sab=0,sal=0,sar=0;try{var cs=getComputedStyle(document.documentElement);sat=parseFloat(cs.getPropertyValue('--sat'))||0;sab=parseFloat(cs.getPropertyValue('--sab'))||0;sal=parseFloat(cs.getPropertyValue('--sal'))||0;sar=parseFloat(cs.getPropertyValue('--sar'))||0}catch(e){}
+ var G=8,sp=[],ex=o.exploreBtn,tp=o.attTop;
+ if(ex){sp.push({x:ex.l-G-w,y:ex.t+(ex.b-ex.t-h)/2});sp.push({x:ex.r-w,y:ex.t-G-h})}
+ if(tp){sp.push({x:tp.r+G,y:tp.t+(tp.b-tp.t-h)/2});sp.push({x:tp.l,y:tp.t-G-h})}
+ for(var y=H-sab-8-h;y>H*0.3;y-=6){sp.push({x:W-sar-12-w,y:y});sp.push({x:sal+12,y:y});sp.push({x:(W-w)/2,y:y})}
+ var pick=null;for(var i=0;i<sp.length&&!pick;i++){var s=sp[i],a={l:s.x,t:s.y,r:s.x+w,b:s.y+h};if(a.l<sal+4||a.t<sat+4||a.r>W-sar-4||a.b>H-sab-4)continue;var ok=true;
+  for(var k in o){var b=o[k],pd=(k==='attHead'||k==='attSub'||/^img/.test(k))?2:6;if(hit(a,{l:b.l-pd,t:b.t-pd,r:b.r+pd,b:b.b+pd})){ok=false;break}}if(ok)pick=s}
+ var g=($('gp')||document.body).getBoundingClientRect();if(!pick)pick={x:sal+12,y:sat+70};
+ btn.style.left=Math.round(pick.x-g.left)+'px';btn.style.top=Math.round(pick.y-g.top)+'px';P.pos={x:Math.round(pick.x),y:Math.round(pick.y),w:Math.round(w),h:Math.round(h),i:i}}
+P.place=place;
+var lt=0;setInterval(function(){if(!mk())return;var show=attOn();btn.classList.toggle('on',show);if(show&&performance.now()-lt>900){lt=performance.now();draw();try{place()}catch(e){L('place '+e.message)}}
+ if(P.on&&window.GP&&GP.state&&GP.state().mode!=='play')P.stop()},300);
+addEventListener('resize',function(){lt=0});addEventListener('orientationchange',function(){lt=0});
+function start(){if(P.on||!window.GP||!GP.gp27)return;L('start');P.on=1;P.starts++;document.body.classList.add('gp27ff');try{window.GP22&&GP22.reset&&GP22.reset()}catch(e){}
+ try{GP.gp27.start()}catch(e){L('start err '+e.message);P.stop()}}
+P.start=function(){if(P.unlocked())start()};
+P.stop=function(){if(!P.on)return;P.on=0;document.body.classList.remove('gp27ff');L('stop')};
+/* both missions count once their end screen is reached (GP11.end runs there; a run left from the pause menu never gets there) */
+function hook(){if(window.GP11&&GP11.end&&!GP11.end._gp27){var o=GP11.end,w=function(m){if(!P.on)try{P.mark(m)}catch(e){}return o.apply(GP11,arguments)};w._gp27=1;GP11.end=w;return true}return false}
+var hk=setInterval(function(){if(hook())clearInterval(hk)},200);
+P.info=function(){return {on:P.on,unlocked:P.unlocked(),done:rd(),starts:P.starts,pos:P.pos||null,log:P.log.slice(-8)}};
+})();
+</script>
 </head>
 <body>
 <!-- Grid Patrol v4. Includes three.js r187 WebGPU build + addons (SkyMesh, CSMShadowNode, GTAO, Bloom, SMAA, FXAA) (MIT License, Copyright 2010-2026 three.js authors, https://github.com/mrdoob/three.js). All 3D models are procedural code; no external assets. -->
@@ -3181,6 +3240,6 @@ open:function(done){if(GP16.on){done();return}if(GP16.busy){GP16.busy.then(done,
  }).catch(function(e){GP16.busy=null;btns.forEach(function(b){b.removeAttribute('aria-busy')});console.warn('GP16',e);throw e});
  GP16.busy.then(done,function(){});}};
 </script>
-<script src="core.4eb2e907.js"></script>
+<script src="core.d73e1f4f.js"></script>
 </body>
 </html>
