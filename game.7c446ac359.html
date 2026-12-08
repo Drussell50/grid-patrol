@@ -2863,6 +2863,70 @@ function fp(e){if(!P.paused||(mp&&mp.contains(e.target)))return;e.stopPropagatio
 P.info=function(){return {on:P.on,paused:P.paused,uc:U.uc,uz:Math.round(U.uz),menu:!!(mb&&mb.classList.contains('on')),n:P.finds.length,finds:P.finds.map(function(f){return f.type+':'+f.view}),view:P.view,viewMs:Math.round(P.viewMs),hint:P.hint,recap:P.recapOn,left:P.left().map(function(t){return t.id+(t.thermal?':th':':rgb')}),log:P.log.slice(-6)}};
 })();
 </script>
+<script>/* Grid Patrol M23 (QA 11:10 Dec 8): title-screen layout pass + rotation repaint + Explore -> title.
+   1) The phone tip (#fsTip) and the QR card (#gp8qrA) are placed from the buttons they must clear (Campus Tour, TAP TO FLY, Top Pilots,
+      Explore, top-right controls, headline text) instead of fixed % offsets. If the QR card has no free spot (short phone screens) it is hidden:
+      it only invites a phone to scan, so the title buttons win. 3) Explore more moves up the right column if it would sit on the TAP strip.
+   2) On rotation / visual-viewport resize the core resize (renderer setSize + fx layer) runs again after the viewport settles.
+   5) Explore page gets a "Title" button (and Esc) back to the title screen, where Campus Tour lives. */
+(function(){
+var P=window.GP23={on:1,log:[],last:null};
+function L(m){P.log.push(Math.round(performance.now())+'ms '+m);if(P.log.length>20)P.log.shift()}
+var css=document.createElement('style');css.id='gp23-css';
+css.textContent='#attTop.gp11top,#att .gp11top{min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}'+
+ '.gp23hide{display:none!important}#qBtn{min-height:44px;box-sizing:border-box}'+
+ '#gp23home{position:fixed;z-index:80;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));min-height:48px;min-width:48px;padding:12px 18px;border-radius:14px;border:2px solid #38bdf8;background:rgba(15,34,54,.94);color:#fff;font:900 18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none}'+
+ 'body.explore #gp23home{display:block}#gp23home:focus-visible{outline:3px solid #facc15;outline-offset:2px}'+
+ '#altBox small{position:relative;z-index:2;line-height:1.15;margin:0;pointer-events:none}';
+document.head.appendChild(css);
+function $(id){return document.getElementById(id)}
+function vis(e){if(!e||!e.getClientRects().length)return false;var c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0.05}
+function R(e){var q=e.getBoundingClientRect();return {l:q.left,t:q.top,r:q.right,b:q.bottom}}
+function pad(q,p){return {l:q.l-p,t:q.t-p,r:q.r+p,b:q.b+p}}
+function hit(a,b){return !(a.r<=b.l||a.l>=b.r||a.b<=b.t||a.t>=b.b)}
+function area(a,b){return Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t))}
+function bigBox(){var g=document.querySelector('#att .big');if(!vis(g))return null;var r=document.createRange();r.selectNodeContents(g);var q=r.getBoundingClientRect(),e=R(g);
+ if(!q.width)return e;return {l:q.left-34,t:e.t,r:q.right+34,b:e.b}}
+function att(){var a=$('att');return a&&vis(a)&&!document.body.classList.contains('explore')}
+function boxes(){var o={};['gp9pick','attTop','exploreBtn','qBtn','fsBtn','mute','adminCorner'].forEach(function(id){var e=$(id);if(vis(e))o[id]=R(e)});
+ var b=bigBox();if(b)o.tap=b;['attHead','attSub'].forEach(function(id){var e=$(id);if(vis(e)){var r=document.createRange();r.selectNodeContents(e);var q=r.getBoundingClientRect();o[id]=q.width?{l:q.left-12,t:q.top-6,r:q.right+12,b:q.bottom+6}:R(e)}});
+ var n=0;[].forEach.call(document.querySelectorAll('#att img,#att svg'),function(im){if(im.closest('#gp8qrA,#adminCorner,button'))return;if(vis(im)){var q=R(im);if(q.r-q.l>20&&q.r-q.l<innerWidth*0.8)o['img'+(n++)]=q}});return o}
+/* place element el (fixed size) at the first free spot; spots: array of {x,y}; returns spot or null */
+function free(w,h,spots,obs,W,H){for(var i=0;i<spots.length;i++){var s=spots[i],a={l:s.x,t:s.y,r:s.x+w,b:s.y+h};if(a.l<4||a.t<4||a.r>W-4||a.b>H-4)continue;
+ var ok=true;for(var k in obs){if(hit(a,pad(obs[k],6))){ok=false;break}}if(ok)return s}return null}
+function setPos(el,x,y){var g=$('gp')||document.body,gq=g.getBoundingClientRect();el.style.left=Math.round(x-gq.left)+'px';el.style.top=Math.round(y-gq.top)+'px';el.style.right='auto';el.style.bottom='auto';el.style.margin='0'}
+function layout(){if(!att())return;var W=innerWidth,H=innerHeight,o=boxes(),rep={W:W,H:H};
+ var sal=0,sar=0;try{var cs=getComputedStyle(document.documentElement);sal=parseFloat(cs.getPropertyValue('--sal'))||0;sar=parseFloat(cs.getPropertyValue('--sar'))||0}catch(e){}
+ /* 3) Explore must clear the TAP strip and Top Pilots */
+ var ex=$('exploreBtn');if(ex&&o.exploreBtn){var eq=o.exploreBtn,ew=eq.r-eq.l,eh=eq.b-eq.t,clash=['tap','attTop','gp9pick'].some(function(k){return o[k]&&hit(eq,pad(o[k],4))});
+  if(clash){var obs={};for(var k in o)if(k!=='exploreBtn')obs[k]=o[k];var sp=[];for(var y=eq.t;y>H*0.25;y-=6)sp.push({x:eq.l,y:y});
+   var f=free(ew,eh,sp,obs,W,H);if(f){setPos(ex,f.x,f.y);o.exploreBtn={l:f.x,t:f.y,r:f.x+ew,b:f.y+eh};rep.explore='moved'}else rep.explore='stuck'}else rep.explore='ok'}
+ /* 1) phone tip: avoid every button and the QR; text may be covered only if nothing else fits */
+ var tp=$('fsTip');if(tp&&vis(tp)){var tq=R(tp),tw=tq.r-tq.l,th=tq.b-tq.t,inter={},all={};for(var k3 in o){all[k3]=o[k3];if(!/^(attHead|attSub|img\d+)$/.test(k3))inter[k3]=o[k3]}
+  var sp3=[],sp4=[];for(var y3=8;y3<H-th;y3+=6){sp3.push({x:W-10-sar-tw,y:y3});sp4.push({x:10+sal,y:y3});sp4.push({x:(W-tw)/2,y:y3})}sp3=sp3.concat(sp4);
+  var noTx={};for(var k4 in all)if(!/^(attHead|attSub)$/.test(k4))noTx[k4]=all[k4];
+  var c3=free(tw,th,[{x:tq.l,y:tq.t}],all,W,H)||free(tw,th,sp3,all,W,H)||free(tw,th,sp3,noTx,W,H)||free(tw,th,sp3,inter,W,H);
+  if(c3){if(Math.abs(c3.x-tq.l)>1||Math.abs(c3.y-tq.t)>1)setPos(tp,c3.x,c3.y);o.tip={l:c3.x,t:c3.y,r:c3.x+tw,b:c3.y+th};rep.tip='ok'}else rep.tip='none'}
+ /* 1) QR card */
+ var qr=$('gp8qrA');if(qr){qr.classList.remove('gp23hide');if(vis(qr)){var qq=R(qr),qw=qq.r-qq.l,qh=qq.b-qq.t,obs2={};for(var k2 in o)obs2[k2]=o[k2];
+   var cur=free(qw,qh,[{x:qq.l,y:qq.t}],obs2,W,H),sp2=[];
+   if(!cur){var xs=[16+sal,W-16-sar-qw];for(var y2=H*0.18;y2<H-qh;y2+=6)xs.forEach(function(x){sp2.push({x:x,y:y2})});cur=free(qw,qh,sp2,obs2,W,H);if(cur)setPos(qr,cur.x,cur.y)}
+   if(cur){o.qr={l:cur.x,t:cur.y,r:cur.x+qw,b:cur.y+qh};rep.qr=sp2.length?'moved':'ok'}else{qr.classList.add('gp23hide');rep.qr='hidden'}}}
+ P.last=rep}
+P.layout=layout;P.boxes=boxes;
+var lt=0;setInterval(function(){if(att()&&performance.now()-lt>900){lt=performance.now();try{layout()}catch(e){L('layout '+e.message)}}},300);
+function kick(why){L('kick '+why);lt=0;[60,250,600,1200].forEach(function(t){setTimeout(function(){try{window.GP23rs&&GP23rs()}catch(e){}if(att()){['gp8qrA','fsTip','exploreBtn'].forEach(function(id){var e=$(id);if(e){e.style.left=e.style.top=e.style.right=e.style.bottom=e.style.margin=''}});try{layout()}catch(e){}}},t)})}
+addEventListener('orientationchange',function(){kick('orient')});addEventListener('resize',function(){kick('resize')});
+if(window.visualViewport)visualViewport.addEventListener('resize',function(){kick('vv')});
+/* 5) Explore -> title */
+function home(){try{GP.gp22.home()}catch(e){}}
+function mkHome(){if($('gp23home'))return;var b=document.createElement('button');b.type='button';b.id='gp23home';b.setAttribute('aria-label','Back to the title screen');b.textContent='◀ Title';
+ b.addEventListener('click',function(e){e.stopPropagation();L('explore home');home()});document.body.appendChild(b)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mkHome);else mkHome();
+document.addEventListener('keydown',function(e){if((e.key==='Escape'||e.key==='Esc')&&document.body.classList.contains('explore')){e.preventDefault();e.stopImmediatePropagation();home()}},true);
+P.info=function(){return {last:P.last,log:P.log.slice(-6)}};
+})();
+</script>
 </head>
 <body>
 <!-- Grid Patrol v4. Includes three.js r187 WebGPU build + addons (SkyMesh, CSMShadowNode, GTAO, Bloom, SMAA, FXAA) (MIT License, Copyright 2010-2026 three.js authors, https://github.com/mrdoob/three.js). All 3D models are procedural code; no external assets. -->
@@ -2977,6 +3041,6 @@ open:function(done){if(GP16.on){done();return}if(GP16.busy){GP16.busy.then(done,
  }).catch(function(e){GP16.busy=null;btns.forEach(function(b){b.removeAttribute('aria-busy')});console.warn('GP16',e);throw e});
  GP16.busy.then(done,function(){});}};
 </script>
-<script src="core.cd19f038.js"></script>
+<script src="core.90657e10.js"></script>
 </body>
 </html>
