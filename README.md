@@ -165,6 +165,8 @@ A campus overview at the start of both missions.
 - **Reduced motion**: with the OS "reduce motion" setting the title pulses, confetti sparks and camera shake are off, propellers spin slowly and the attract camera drifts at 40% speed.
 - **Tap targets**: the full-screen, help, initials and board buttons are at least 44 px.
 - **Explore scroll on WebKit**: the explore page's scroll container uses a full-height root so Safari scrolls it reliably.
+- **Faster start (from PR #2, ported into the build source):** the start-up file is now about 0.35 MB instead of 2.7 MB. The game engine is a separate cached `core.<hash>.js` that loads in parallel, the Explore page (markup + script, about 0.9 MB) is fetched the first time Explore is opened, and the AI photo is a separate cached `ai.<hash>.jpg`. On a simulated slow 3G connection the game is ready in about 15 s instead of 32 s.
+- **Loading cards keep their time:** each loading card stays on screen at least as long as it did before (desktop: first card 8.5 s, then 3.2 s; phones and tablets: 3.3 s, then 3.2 s), and at least two cards show before the loader fades. A tap still skips once the game is ready.
 
 ## Scores
 
