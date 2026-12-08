@@ -2252,6 +2252,8 @@ function openModal(){touch();if(!modal){modal=document.createElement('div');moda
   modal.addEventListener('click',function(e){e.stopPropagation();if(e.target===modal||e.target.closest('.gp11x'))closeModal()});
   mw=widget(modal.querySelector('.gp11mb'),{m:'pl',t:'day'})}
  else load(mw);
+ /* M26: from the Explore page (#gp is hidden there) the board opens over the page, read-only */
+ var ex=document.body.classList.contains('explore'),par=ex?document.body:($('gp')||document.body);if(modal.parentNode!==par)par.appendChild(modal);modal.classList.toggle('gp26ex',ex);
  if(!modal.classList.contains('on'))mRet=document.activeElement;
  modal.classList.add('on');mT=performance.now();L('modal');try{modal.querySelector('.gp11x').focus({preventScroll:true})}catch(e){}}
 /* M18: keyboard focus stays inside Top Pilots while it is open (Tab/Shift+Tab wrap) and returns to the opener on close */
@@ -2260,7 +2262,7 @@ document.addEventListener('keydown',function(e){if(e.key!=='Tab'||!modal||!modal
  var i=f.indexOf(document.activeElement);if(e.shiftKey){if(i<=0){e.preventDefault();f[f.length-1].focus()}}else if(i<0||i===f.length-1){e.preventDefault();f[0].focus()}},true);
 function closeModal(){if(!modal||!modal.classList.contains('on'))return;modal.classList.remove('on');var r=mRet;mRet=null;try{if(r&&r.isConnected&&r.focus&&modal.contains(document.activeElement))r.focus({preventScroll:true})}catch(e){}}
 GP11.open=openModal;GP11.close=closeModal;
-setInterval(function(){if(modal&&modal.classList.contains('on')&&(performance.now()-mT>60000||C&&C.md()!=='attract'))closeModal()},1000);
+setInterval(function(){if(modal&&modal.classList.contains('on')&&(performance.now()-mT>60000||C&&C.md()!=='attract'&&!(C.md()==='explore'&&modal.classList.contains('gp26ex'))))closeModal()},1000);
 var attT=0;
 function attTxt(){var e=$('attTop');if(!e)return;var d=S.cache.pl&&S.net!==false?S.cache.pl:lboards('pl'),b=d.all&&d.all[0];
  e.innerHTML=b?'🏆 Top pilot <b>'+esc(b.i)+'</b> '+(b.s|0)+' <span class="gp11more">· Top 10 ›</span>':'🏆 Top 10 pilots: be the first! <span class="gp11more">›</span>'}
@@ -2949,8 +2951,120 @@ function home(){try{GP.gp22.home()}catch(e){}}
 function mkHome(){if($('gp23home'))return;var b=document.createElement('button');b.type='button';b.id='gp23home';b.setAttribute('aria-label','Back to the title screen');b.textContent='◀ Title';
  b.addEventListener('click',function(e){e.stopPropagation();L('explore home');home()});document.body.appendChild(b)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mkHome);else mkHome();
-document.addEventListener('keydown',function(e){if((e.key==='Escape'||e.key==='Esc')&&document.body.classList.contains('explore')){e.preventDefault();e.stopImmediatePropagation();home()}},true);
+document.addEventListener('keydown',function(e){if((e.key==='Escape'||e.key==='Esc')&&document.body.classList.contains('explore')&&!document.querySelector('#gp11modal.on')){e.preventDefault();e.stopImmediatePropagation();home()}},true);
 P.info=function(){return {last:P.last,log:P.log.slice(-6)}};
+})();
+</script>
+<script>/* Grid Patrol M26 (Dec 8): 1) Explore page gets a "Top Pilots" button that opens the existing Top 10 board read-only
+   (power line / Campus Tour, Today / This week / All-time; GET only). Close with the X button or Esc.
+   2) A short "how to fly" demo before each mission (about 12-15 s, auto-advancing steps). Skip, "Don't show again" (this device),
+   Enter / Space / tap to advance, Esc to skip. Touch copy on phones/tablets, key copy on desktop.
+   The demo runs before the campus overview, the run token request and the countdown, so no mission time passes and no run starts during it. */
+(function(){
+var P=window.GP26={on:0,kind:'',step:0,log:[],shown:0,ok:0};
+var KEY='gp26nodemo',Q=new URLSearchParams(location.search);var DMS=Math.max(0,Math.min(20000,+Q.get('demoms')||0));  /* test hook: step length in ms */
+function L(m){P.log.push(Math.round(performance.now())+'ms '+m);if(P.log.length>30)P.log.shift()}
+function $(id){return document.getElementById(id)}
+function touchUI(){try{if(window.GPM&&GPM.mobile)return true}catch(e){}return matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches)}
+P.off=function(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}};
+function setOff(v){try{v?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY)}catch(e){}}
+var css=document.createElement('style');css.id='gp26-css';
+css.textContent=
+ /* Explore: Top Pilots button sits above "◀ Title" (bottom left); Play is bottom right */
+ '#gp26lb{position:fixed;z-index:80;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));min-height:48px;min-width:48px;padding:12px 18px;border-radius:14px;border:2px solid #facc15;background:rgba(15,34,54,.94);color:#fff;font:900 18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none}'+
+ 'body.explore #gp26lb{display:block}#gp26lb:focus-visible{outline:3px solid #facc15;outline-offset:2px}'+
+ '#gp11modal.gp26ex{position:fixed;z-index:200}'+
+ /* demo overlay */
+ '#gp26d{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.72);padding:calc(var(--sat,0px) + 10px) calc(var(--sar,0px) + 10px) calc(var(--sab,0px) + 10px) calc(var(--sal,0px) + 10px);box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}'+
+ '#gp26d.on{display:flex}'+
+ '#gp26d .c{position:relative;width:min(520px,94vw);max-height:100%;overflow:auto;background:linear-gradient(160deg,#132C3A,#0f2232);border:3px solid #6DBE4B;border-radius:22px;padding:14px 18px 12px;box-sizing:border-box;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.55)}'+
+ '#gp26d .hd{font:900 13px system-ui;letter-spacing:.12em;color:#9fd98a;text-transform:uppercase;margin:0 0 6px}'+
+ '#gp26d .pg{display:flex;gap:5px;margin:0 0 10px}#gp26d .pg i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}'+
+ '#gp26d .pg i.d{background:#6DBE4B}#gp26d .pg i.a b{position:absolute;left:0;top:0;bottom:0;background:#6DBE4B;width:0;animation:gp26bar var(--dur,2.4s) linear forwards}'+
+ '@keyframes gp26bar{to{width:100%}}'+
+ '#gp26d .st{display:flex;gap:14px;align-items:center;min-height:120px}'+
+ '#gp26d .ill{flex:0 0 112px;height:112px;border-radius:18px;background:rgba(255,255,255,.07);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:44px}'+
+ '#gp26d .tx h3{margin:0 0 6px;font:900 22px system-ui;line-height:1.15}#gp26d .tx p{margin:0;font:600 16px/1.35 system-ui;color:#dbeafe}'+
+ '#gp26d kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:6px;border:1px solid #93c5fd;border-bottom-width:3px;background:#0b1b2a;font:800 14px system-ui;text-align:center;color:#fff}'+
+ '#gp26d .row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}'+
+ '#gp26d button{min-height:44px;min-width:44px;border-radius:12px;font:800 16px system-ui;cursor:pointer;padding:8px 14px;touch-action:manipulation}'+
+ '#gp26d .sk{background:transparent;border:2px solid #64748b;color:#e2e8f0}#gp26d .nx{background:#6DBE4B;border:2px solid #6DBE4B;color:#04140a}'+
+ '#gp26d .ns{background:transparent;border:2px solid #377FA8;color:#e2e8f0;font-weight:700}#gp26d .ns[aria-pressed=true]{background:#1B3F54;border-color:#facc15;color:#fff}'+
+ '#gp26d button:focus-visible{outline:3px solid #facc15;outline-offset:2px}'+
+ /* illustrations */
+ '#gp26d .stick{width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.5);position:relative}#gp26d .stick:after{content:"";position:absolute;left:18px;top:18px;width:28px;height:28px;border-radius:50%;background:#38bdf8;animation:gp26stick 1.6s ease-in-out infinite}'+
+ '@keyframes gp26stick{0%,100%{transform:translate(0,0)}25%{transform:translate(0,-16px)}50%{transform:translate(14px,-6px)}75%{transform:translate(-14px,-6px)}}'+
+ '#gp26d .keys{display:grid;grid-template-columns:repeat(3,26px);gap:4px}#gp26d .keys kbd{animation:gp26key 1.6s infinite}#gp26d .keys kbd:nth-child(3){animation-delay:.4s}#gp26d .keys kbd:nth-child(4){animation-delay:.8s}#gp26d .keys kbd:nth-child(5){animation-delay:1.2s}'+
+ '@keyframes gp26key{0%,30%{background:#38bdf8;color:#04140a}31%,100%{background:#0b1b2a;color:#fff}}'+
+ '#gp26d .bob{animation:gp26bob 1.2s ease-in-out infinite}@keyframes gp26bob{0%,100%{transform:translateY(12px)}50%{transform:translateY(-12px)}}'+
+ '#gp26d .flash{animation:gp26flash 1.2s infinite}@keyframes gp26flash{0%,70%{filter:none;transform:scale(1)}80%{filter:brightness(2.2);transform:scale(1.15)}100%{filter:none;transform:scale(1)}}'+
+ '#gp26d .therm{position:absolute;inset:0;background:linear-gradient(90deg,#1e3a5f 50%,#7c2d12 50%);background-size:200% 100%;animation:gp26th 2s ease-in-out infinite alternate}#gp26d .therm+span{position:relative}'+
+ '@keyframes gp26th{from{background-position:0 0}to{background-position:100% 0}}'+
+ '#gp26d .pulse{animation:gp26pu 1.2s ease-in-out infinite}@keyframes gp26pu{50%{transform:scale(1.18)}}'+
+ '@media (prefers-reduced-motion:reduce){#gp26d *{animation:none!important}}'+
+ '@media (max-height:430px){#gp26d .c{padding:10px 14px 8px}#gp26d .st{min-height:90px}#gp26d .ill{flex-basis:84px;height:84px;font-size:34px}#gp26d .tx h3{font-size:19px}#gp26d .tx p{font-size:15px}#gp26d .row{margin-top:8px}}';
+document.head.appendChild(css);
+/* ---------- 1) Explore -> Top Pilots (read-only) ---------- */
+function mkLb(){if($('gp26lb'))return;var b=document.createElement('button');b.type='button';b.id='gp26lb';b.className='tap';b.setAttribute('aria-label','See the Top Pilots leaderboard');b.textContent='🏆 Top Pilots';
+ ['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation()},{passive:!0})});
+ b.addEventListener('click',function(e){e.stopPropagation();L('explore board');if(window.GP11&&GP11.open)GP11.open()});document.body.appendChild(b)}
+/* ---------- 2) pre-mission demo ---------- */
+function steps(kind,t){var s=[];
+ s.push(t?{ic:'<div class="stick"></div>',h:'Fly',p:'Drag the stick in the lower left to fly forward and turn.'}
+  :{ic:'<div class="keys"><span></span><kbd>W</kbd><span></span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>',h:'Fly',p:'<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys fly forward and turn.'});
+ s.push(t?{ic:'<span class="bob">▲▼</span>',h:'Up and down',p:'Tap <b>▲</b> to climb and <b>▼</b> to drop.'}
+  :{ic:'<span class="bob">▲▼</span>',h:'Up and down',p:'<kbd>R</kbd> or <kbd>E</kbd> climbs. <kbd>F</kbd> or <kbd>Q</kbd> drops.'});
+ if(kind==='pl'){
+  s.push(t?{ic:'<span class="flash">📸</span>',h:'Scan',p:'Fly close to a problem and tap <b>📸 SCAN</b>.'}
+   :{ic:'<span class="flash">📸</span>',h:'Scan',p:'Fly close to a problem and press <kbd>Space</kbd> to scan.'});
+  s.push({ic:'<div class="therm"></div><span>🔥</span>',h:'Normal and thermal view',p:(t?'Tap <b>🔥 THERMAL</b>':'Press <kbd>T</kbd>')+' to switch views. Some problems only show in one view: hot spots in thermal, broken parts in normal.'})}
+ s.push(t?{ic:'<span class="pulse">⏸</span>',h:'Menu',p:'Tap <b>⏸ MENU</b> to pause. Resume or go back to the main menu.'}
+  :{ic:'<span class="pulse">⏸</span>',h:'Menu',p:'Press <kbd>Esc</kbd> (or click <b>⏸ MENU</b>) to pause. Resume or go back to the main menu.'});
+ s.push(kind==='pl'?{ic:'<span class="pulse">⚡</span>',h:'Your mission',p:'Patrol the power line. Find hot spots, hot transformers, broken crossarms, trees on the line and storm damage before time runs out.'}
+  :{ic:'<span class="pulse">🟡</span>',h:'Your mission',p:'Campus Tour: fly through all 7 gold rings over campus before time runs out.'});
+ return s}
+var ov=null,S=null,tmr=0;
+function build(){if(ov)return;ov=document.createElement('div');ov.id='gp26d';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','How to fly');
+ ov.innerHTML='<div class="c"><div class="hd"></div><div class="pg"></div><div class="st" aria-live="polite"><div class="ill"></div><div class="tx"><h3></h3><p></p></div></div>'+
+  '<div class="row"><button type="button" class="sk">Skip</button><button type="button" class="ns" aria-pressed="false">Don\'t show again</button><button type="button" class="nx">Next ▶</button></div></div>';
+ ($('gp')||document.body).appendChild(ov);  /* phones hide every body child except #gp outside Explore */
+ ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup'].forEach(function(ev){ov.addEventListener(ev,function(e){e.stopPropagation()},{passive:!0})});
+ ov.addEventListener('click',function(e){e.stopPropagation();if(!S||performance.now()-S.t0<450)return;  /* the tap that started the mission must not also press a demo button */
+  var b=e.target.closest('button');if(b&&b.classList.contains('sk')){finish('skip');return}
+  if(b&&b.classList.contains('ns')){var v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);b.textContent=v?'✓ Don\'t show again':'Don\'t show again';setOff(v);L('nodemo '+v);if(e.detail>0){try{ov.querySelector('.nx').focus({preventScroll:true})}catch(x){}}return}  /* pointer click: Enter keeps meaning Next */
+  next('tap')})}
+function show(){var st=S.steps[S.i],t=S.t;clearTimeout(tmr);
+ ov.querySelector('.hd').textContent='How to fly · '+(S.i+1)+' of '+S.steps.length;
+ ov.querySelector('.pg').innerHTML=S.steps.map(function(_,k){return '<i class="'+(k<S.i?'d':k===S.i?'a':'')+'"><b></b></i>'}).join('');
+ ov.querySelector('.pg').style.setProperty('--dur',S.dur+'ms');
+ ov.querySelector('.ill').innerHTML=st.ic;ov.querySelector('.tx h3').textContent=st.h;ov.querySelector('.tx p').innerHTML=st.p;
+ ov.querySelector('.nx').textContent=S.i===S.steps.length-1?(t?'Start ▶':'Start ▶ (Enter)'):'Next ▶';
+ P.step=S.i;tmr=setTimeout(function(){next('auto')},S.dur)}
+function next(why){if(!S)return;if(S.i>=S.steps.length-1){finish(why==='auto'?'done':'start');return}S.i++;show()}
+function finish(why){if(!S)return;clearTimeout(tmr);var fn=S.fn,k=S.kind;L('end '+k+' '+why);S=null;P.on=0;P.ok=1;P.last=why;ov.classList.remove('on');
+ try{if(document.activeElement&&ov.contains(document.activeElement))document.activeElement.blur()}catch(e){}
+ setTimeout(function(){try{fn()}catch(e){L('fn '+e.message)}},0)}
+/* true = the demo is showing and will call fn when it ends */
+P.pre=function(kind,fn){if(P.on)return true;if(P.ok)return false;
+ if(P.off()||Q.has('nodemo')){return false}
+ build();var t=touchUI(),s=steps(kind,t);S={kind:kind,fn:fn,i:0,t:t,steps:s,t0:performance.now(),dur:DMS||Math.round(Math.min(2600,Math.max(2200,14000/s.length)))};
+ P.on=1;P.kind=kind;P.shown++;var ns=ov.querySelector('.ns');ns.setAttribute('aria-pressed','false');ns.textContent='Don\'t show again';
+ ov.classList.add('on');show();L('show '+kind+(t?' touch':' keys'));try{ov.querySelector('.nx').focus({preventScroll:true})}catch(e){}return true};
+P.next=function(){next('api')};P.skip=function(){finish('skip')};
+addEventListener('keydown',function(e){if(!P.on)return;var k=e.key;
+ if(k==='Enter'||k===' '||k==='Spacebar'||k==='ArrowRight'){var a=document.activeElement;if((k==='Enter'||k===' ')&&a&&ov.contains(a)&&a.tagName==='BUTTON'&&!a.classList.contains('nx')){e.stopImmediatePropagation();return}
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)next('key')}
+ else if(k==='Escape'||k==='Esc'){e.preventDefault();e.stopImmediatePropagation();finish('skip')}
+ else if(k==='Tab'){var f=[].slice.call(ov.querySelectorAll('button')),i=f.indexOf(document.activeElement);e.preventDefault();e.stopImmediatePropagation();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus()}
+ else{e.stopImmediatePropagation()}},true);
+/* hook the overview gate (called at the top of R1 and the tour start) and clear the pass when the run starts */
+function hook(){var ok=1;if(window.GP10&&GP10.pre&&!GP10.pre._gp26){var o=GP10.pre,w=function(k,fn){if(P.pre(k,fn))return true;return o.call(GP10,k,fn)};w._gp26=1;GP10.pre=w}
+ else if(!window.GP10)ok=0;
+ if(window.GP11&&GP11.run&&!GP11.run._gp26){var r=GP11.run,w2=function(m){P.ok=0;return r.apply(GP11,arguments)};w2._gp26=1;GP11.run=w2}else if(!window.GP11)ok=0;
+ return ok}
+var hk=setInterval(function(){mkLb();if(hook())clearInterval(hk)},200);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){mkLb();hook()});else{mkLb();hook()}
+P.info=function(){return {on:P.on,kind:P.kind,step:P.step,shown:P.shown,off:P.off(),last:P.last||null,log:P.log.slice(-8)}};
 })();
 </script>
 </head>
@@ -3067,6 +3181,6 @@ open:function(done){if(GP16.on){done();return}if(GP16.busy){GP16.busy.then(done,
  }).catch(function(e){GP16.busy=null;btns.forEach(function(b){b.removeAttribute('aria-busy')});console.warn('GP16',e);throw e});
  GP16.busy.then(done,function(){});}};
 </script>
-<script src="core.ea3ac66c.js"></script>
+<script src="core.4eb2e907.js"></script>
 </body>
 </html>
