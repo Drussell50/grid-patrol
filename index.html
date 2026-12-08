@@ -63,15 +63,24 @@ html,body{margin:0;background:#0b1739;height:100%;overflow:hidden;-webkit-text-s
 var G=window.GPLD={t0:performance.now(),m:{},err:null,build:'ca9f597225'};function mk(k){G.m[k]=Math.round(performance.now())}
 function card(n){C[ci].classList.remove('on');D[ci].classList.remove('on');ci=(n+C.length)%C.length;C[ci].classList.add('on');D[ci].classList.add('on');cs=performance.now();seen++;G.cards=seen}
 var CMIN=3200,CN=2,HM=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?[3300, 3200]:[8500, 3200],cs=performance.now(),seen=1;G.cards=1;function hmin(){var k=seen-1;return k<HM.length?HM[k]:CMIN}var iv;function tick(){clearInterval(iv);iv=setInterval(function(){if(performance.now()-cs<hmin())return;if(rdy&&seen>=CN)fin();else card(ci+1)},200)}tick();
-L.addEventListener('pointerdown',function(e){if(e.target.id==='gpLdR')return;e.preventDefault();e.stopPropagation();if(rdy)fin();else{card(ci+1);tick()}});
+L.addEventListener('pointerdown',function(e){if(e.target.id==='gpLdR')return;e.preventDefault();e.stopPropagation();dn[e.pointerId]=1;if(rdy)fin();else{card(ci+1);tick()}});
 function pr(p,t){p=Math.max(0,Math.min(100,Math.floor(p)));B.style.width=p+'%';S.textContent=t+' '+p+'%'}
 function fail(m){if(done)return;G.err=String(m);mk('fail');L.classList.add('bad');clearInterval(iv)}
 d.getElementById('gpLdR').onclick=function(){location.reload()};
-function fin(){if(done)return;done=1;clearInterval(iv);mk('fade');L.classList.add('out');
- /* M18 (PR3): .out sets pointer-events:none, so the rest of the same tap (and a retargeted click) used to land on TAP TO FLY and skip the title card. Swallow it, then remove the overlay. */
- L.style.pointerEvents='auto';function swallow(e){e.stopPropagation();if(e.cancelable)e.preventDefault()}
- ['pointerdown','pointerup','click','touchstart','touchend'].forEach(function(t){L.addEventListener(t,swallow,true)});
- setTimeout(function(){L.remove()},600)}
+/* M21: the loader overlay is a full-screen layer, so it must stop catching taps as soon as it has faded. M18 (PR3) kept it catching EVERY pointer event until a 600 ms timer removed it; that timer runs late while the game is still starting, so TAP TO FLY stayed dead for seconds. Now only the tap that closed the loader (pointer still down, plus its click) is swallowed, and the overlay lets go the moment that tap ends. A tap that starts after the fade goes to the game, as in M16. Enter/Space/ArrowRight on the loading cards act like a tap and no longer reach the game underneath. */
+var dn={},sq=0,ft=0,rmP=0,kh={};function nd(){for(var k in dn)return 1;return 0}
+function rel(){if(!sq)return;sq=0;L.style.pointerEvents='';if(rmP||performance.now()-ft>=600)L.remove()}
+function swallow(e){if(!sq)return;e.stopPropagation();if(e.cancelable)e.preventDefault()}
+['pointerdown','pointerup','pointercancel','click','touchstart','touchend','touchcancel','mousedown','mouseup'].forEach(function(t){L.addEventListener(t,function(e){
+ if(t==='pointerup'||t==='pointercancel')delete dn[e.pointerId];swallow(e);
+ if(!sq||nd())return;if(t==='click'||t==='touchend'||t==='touchcancel'||t==='pointercancel')rel();else if(t==='pointerup')setTimeout(rel,150)},true)});
+function fin(){if(done)return;done=1;clearInterval(iv);mk('fade');ft=performance.now();L.classList.add('out');
+ if(nd()){sq=1;L.style.pointerEvents='auto';setTimeout(rel,900)}
+ setTimeout(function(){if(sq)rmP=1;else L.remove()},600)}
+function kact(k){return k==='Enter'||k===' '||k==='Spacebar'||k==='ArrowRight'}
+window.addEventListener('keydown',function(e){var k=e.key;if(!kact(k)||e.target&&/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(e.target.tagName))return;
+ if(done&&!kh[k])return;e.stopImmediatePropagation();e.preventDefault();kh[k]=1;if(done||e.repeat)return;if(rdy)fin();else{card(ci+1);tick()}},true);
+window.addEventListener('keyup',function(e){if(!kh[e.key])return;delete kh[e.key];e.stopImmediatePropagation();e.preventDefault()},true);
 function inject(txt){var doc=new DOMParser().parseFromString(txt,'text/html');[].slice.call(doc.head.children).forEach(function(n){if(!/^(SCRIPT|TITLE|META|LINK)$/.test(n.tagName))d.head.appendChild(d.importNode(n,!0))});
  var sc=[].slice.call(doc.querySelectorAll('script'));sc.forEach(function(s){s.parentNode.removeChild(s)});
  var f=d.createDocumentFragment();[].slice.call(doc.body.childNodes).forEach(function(n){f.appendChild(d.importNode(n,!0))});d.body.insertBefore(f,L);
