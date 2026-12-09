@@ -60,13 +60,15 @@ const LIM={start:[200,600],submit:[60,600],read:[120,60],junk:[60,60]};
      fastest possible reach: 1115 m at the drone's 30.3 m/s top speed = 37 s; cap used 45 m/s -> at most 95 s left.
    campus tour: 100 per ring (7), finish 200 + 10 per second left; 150 s timer. 1154 m ring path; cap used 40 m/s -> at most 123 s left. */
 const MIS={
- pl:{limit:120,maxLeft:95,max:12*100+150+200+250+95*10,
-  check(s,d){const f=int(d.f),a=int(d.a),g=int(d.g),r=int(d.r),l=int(d.l);
-   if([f,a,g,r,l].some(x=>x==null))return 'parts';
-   if(f<0||f>12||a<0||a>1||g<0||g>1||r<0||r>1||l<0||l>120)return 'parts-range';
+ /* M28: ds = the player started the guided dig themselves (+100, only with a completed dig g=1; absent = 0 for older clients) */
+ pl:{limit:120,maxLeft:95,max:12*100+150+200+100+250+95*10,
+  check(s,d){const f=int(d.f),a=int(d.a),g=int(d.g),r=int(d.r),l=int(d.l),ds=d.ds==null?0:int(d.ds);
+   if([f,a,g,r,l,ds].some(x=>x==null))return 'parts';
+   if(f<0||f>12||a<0||a>1||g<0||g>1||r<0||r>1||l<0||l>120||ds<0||ds>1)return 'parts-range';
+   if(ds&&!g)return 'parts-dig';
    if(r&&l>this.maxLeft)return 'too-fast';
    if(!r&&l!==0)return 'parts-left';
-   if(s!==f*100+a*150+g*200+(r?l*10+250:0))return 'formula';
+   if(s!==f*100+a*150+g*200+ds*100+(r?l*10+250:0))return 'formula';
    return {need:r?this.limit-l-SLACK:this.limit-SLACK}}},
  tour:{limit:150,maxLeft:123,max:7*100+200+123*10,
   check(s,d){const n=int(d.n),l=int(d.l);

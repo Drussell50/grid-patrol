@@ -3126,6 +3126,50 @@ var hk=setInterval(function(){if(hook())clearInterval(hk)},200);
 P.info=function(){return {on:P.on,unlocked:P.unlocked(),done:rd(),starts:P.starts,pos:P.pos||null,log:P.log.slice(-8)}};
 })();
 </script>
+<script>/* Grid Patrol M28 (Dec 8): the guided dig is part of every power-line run once it is available.
+   - After both pipeline flags are found the dig is offered (GUIDED DIG button). If the player stays in the dig area 6 s without starting it,
+     or flies out of the area, the drone eases back to the dig site, a banner says "Dig site reached — guided dig starting" and the dig starts.
+   - Starting the dig yourself earns +100 when the dig is completed ("Started the dig yourself +100"); a forced dig earns no bonus.
+   - The mission timer is frozen during the dig (unchanged); a pause or the end of the mission cancels a pending forced start; Free Fly is unaffected. */
+(function(){
+var P=window.GP28={log:[],forcing:0,self:0,forced:0,bonus:0,zt:0,was:0,why:''};var GRACE=6000;
+function L(m){P.log.push(Math.round(performance.now())+'ms '+m);if(P.log.length>30)P.log.shift()}
+function $(id){return document.getElementById(id)}
+var css=document.createElement('style');css.id='gp28-css';
+css.textContent='#gp28b{position:absolute;z-index:40;left:50%;top:calc(24% + var(--sat,0px));transform:translate(-50%,-50%) scale(.9);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;'+
+ 'padding:14px 24px;border-radius:18px;border:3px solid #facc15;background:rgba(20,16,4,.92);color:#fff;font:900 20px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;max-width:min(92vw,560px);box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.5)}'+
+ '#gp28b.on{opacity:1;transform:translate(-50%,-50%) scale(1)}@media (max-width:500px){#gp28b{font-size:17px;padding:12px 16px}}'+
+ '#gp22r .ds{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(250,204,21,.14);border:2px solid #facc15;font:800 16px system-ui}';
+document.head.appendChild(css);
+function banner(on){var b=$('gp28b');if(!b){b=document.createElement('div');b.id='gp28b';b.setAttribute('role','status');b.setAttribute('aria-live','assertive');b.textContent='🚜 Dig site reached — guided dig starting';($('gp')||document.body).appendChild(b)}b.classList.toggle('on',!!on)}
+function st(){try{return GP.state()}catch(e){return null}}
+function blocked(){return !!(window.GP22&&GP22.paused||window.GP15&&GP15.hold||window.GP27&&GP27.on)}
+function seg(){return window.GPP||null}
+function dist(s,g){var dx=s.drone.x-g.x,dz=s.drone.z-g.z;return Math.sqrt(dx*dx+dz*dz)}
+function force(why){var D=window.GPD,g=seg(),s=st();if(!D||!g||!s||P.forcing)return;P.forcing=1;P.why=why;L('force '+why);banner(true);
+ var d=dist(s,g),k=d>18?(d-18)/d:0,a=[s.drone.x,s.drone.y,s.drone.z],b=[g.x+(s.drone.x-g.x)*(1-k),s.drone.y,g.z+(s.drone.z-g.z)*(1-k)],yaw=Math.atan2(-(g.z-b[2]),g.x-b[0]),y0=s.drone.yaw,t0=performance.now(),T=900;
+ var dy=((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI;
+ (function step(){var s2=st();if(!s2||s2.mode!=='play'||blocked()||D.on||D.done){P.forcing=0;banner(false);L('force cancelled');return}
+  var t=Math.min(1,(performance.now()-t0)/T),e=t*t*(3-2*t);try{GP.goTo(a[0]+(b[0]-a[0])*e,a[1],a[2]+(b[2]-a[2])*e,y0+dy*e)}catch(x){}
+  if(t<1){requestAnimationFrame(step);return}
+  setTimeout(function(){var s3=st();if(s3&&s3.mode==='play'&&!blocked()&&!D.on&&!D.done){D.start();P.forced=D.on?1:0;L('forced start '+P.forced)}P.forcing=0;setTimeout(function(){banner(false)},900)},450)})()}
+function tick(){var D=window.GPD,g=seg(),s=st();if(!D||!g||!s)return;
+ if(!D.offered||D.on||D.done||s.mode!=='play'){P.zt=0;if(D.on||D.done||s.mode!=='play')P.was=0;return}
+ if(blocked()||P.forcing)return;
+ var now=performance.now(),inz=dist(s,g)<(g.R||72);
+ if(inz){if(!P.zt)P.zt=Math.max(now,D.offerAt||now);P.was=1;if(now-P.zt>GRACE)force('stayed')}
+ else{if(P.was&&dist(s,g)>(g.R||72)+4)force('left');P.zt=0}}
+setInterval(tick,120);
+function hook(){var D=window.GPD;if(!D||D._gp28)return !!(D&&D._gp28);D._gp28=1;
+ var oS=D.start;D.start=function(){var pre=D.on||D.done,self=!P.forcing;var r=oS.apply(D,arguments);if(!pre&&D.on){P.self=self?1:0;L('dig start '+(self?'self':'forced'))}return r};
+ var oF=D.finish;D.finish=function(){var r=oF.apply(D,arguments);if(P.self&&!P.bonus){P.bonus=1;try{GP.gp28.bonus()}catch(e){L('bonus err '+e.message)}L('bonus +100')}return r};
+ return true}
+var hk=setInterval(function(){if(hook())clearInterval(hk)},250);
+function rh(){if(window.GP11&&GP11.run&&!GP11.run._gp28){var o=GP11.run,w=function(){P.self=0;P.forced=0;P.bonus=0;P.zt=0;P.was=0;return o.apply(GP11,arguments)};w._gp28=1;w._gp26=o._gp26;GP11.run=w;return true}return false}
+var hk2=setInterval(function(){if(rh())clearInterval(hk2)},250);
+P.info=function(){var D=window.GPD;return {self:P.self,forced:P.forced,bonus:P.bonus,forcing:P.forcing,why:P.why,offered:!!(D&&D.offered),on:!!(D&&D.on),done:!!(D&&D.done),log:P.log.slice(-8)}};
+})();
+</script>
 </head>
 <body>
 <!-- Grid Patrol v4. Includes three.js r187 WebGPU build + addons (SkyMesh, CSMShadowNode, GTAO, Bloom, SMAA, FXAA) (MIT License, Copyright 2010-2026 three.js authors, https://github.com/mrdoob/three.js). All 3D models are procedural code; no external assets. -->
@@ -3240,6 +3284,6 @@ open:function(done){if(GP16.on){done();return}if(GP16.busy){GP16.busy.then(done,
  }).catch(function(e){GP16.busy=null;btns.forEach(function(b){b.removeAttribute('aria-busy')});console.warn('GP16',e);throw e});
  GP16.busy.then(done,function(){});}};
 </script>
-<script src="core.d73e1f4f.js"></script>
+<script src="core.82761f87.js"></script>
 </body>
 </html>
